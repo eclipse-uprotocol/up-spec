@@ -11,13 +11,13 @@
  * SPDX-FileType: SOURCE
  * SPDX-License-Identifier: Apache-2.0
  */
-syntax = "proto3";
+edition = "2026";
 
 package uprotocol.v1;
 
 option java_package = "org.eclipse.uprotocol.v1";
 option java_outer_classname = "UCodeProto";
-option java_multiple_files = true;
+option features.default_symbol_visibility = EXPORT_TOP_LEVEL;
 
 // Canonical Error codes for uProtocol APIs
 enum UCode {
@@ -48,9 +48,6 @@ enum UCode {
   // The calling uEntity is authenticated but not permitted to call the API
   PERMISSION_DENIED = 7;
 
-  // The calling uEntity does not have valid authentication credentials for the API
-  UNAUTHENTICATED = 16;
-
   // The resource being accessed has been exhausted (ex. out of disk space, etc...)
   RESOURCE_EXHAUSTED = 8;
 
@@ -79,4 +76,7 @@ enum UCode {
 
   // When an unrecoverable data loss or corruption has occurred
   DATA_LOSS = 15;
+
+  // The calling uEntity does not have valid authentication credentials for the API
+  UNAUTHENTICATED = 16;
 }

@@ -11,14 +11,13 @@
  * SPDX-FileType: SOURCE
  * SPDX-License-Identifier: Apache-2.0
  */
-syntax = "proto3";
+edition = "2026";
 
 package uprotocol.v1;
 
 option java_package = "org.eclipse.uprotocol.v1";
 option java_outer_classname = "UUIDProto";
-option java_multiple_files = true;
-
+option features.default_symbol_visibility = EXPORT_TOP_LEVEL;
 
 // The UUID datamodel per https://www.rfc-editor.org/rfc/rfc9562[RFC 9562]
 message UUID {

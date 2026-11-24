@@ -77,7 +77,7 @@ jobs:
             --rust_opt=kernel=upb \
             --rust_opt=crate_mapping=.github/workflows/crate_mapping.txt \
             --proto_path=up-core-api \
-            up-core-api/uprotocol/v1/*.proto
+            up-core-api/uprotocol/v1/*.proto up-core-api/uprotocol/core/usubscription/v4/usubscription.proto
           if [ -z "$(ls -A "$target_dir")" ]; then
             echo "Protoc did not create any Rust files"
             exit 1
