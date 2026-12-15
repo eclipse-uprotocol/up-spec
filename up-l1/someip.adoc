@@ -348,4 +348,9 @@ The receiver *MUST* remove the E2E header before handing the payload on to the a
 SOME/IP carries neither the `e2eProfile` nor the `dataId` attribute. The transport *MUST* determine both from a static configuration that maps the message's source UUri to the profile and the data id, in the same way as for `payload_encoding_id`. The same configuration *MUST* be available to sender and receiver.
 --
 
+[.specitem,oft-sid="dsn~up-transport-someip-e2e-attributes~1",oft-needs="impl,utest",oft-tags="TransportLayerImpl"]
+--
+SOME/IP does not carry the protected attributes of a message. The transport *MUST* take the source UUri from the static configuration and the message type from the message, so that the receiver can reproduce the CRC defined in xref:../basics/e2e.adoc#e2e-crc-range[Protected Byte Range].
+--
+
 The outcome of the check is reported to the application as an `E2EStatus` as described in xref:../up-l2/api.adoc#e2e-status[E2E Protection Status].
