@@ -258,10 +258,10 @@ The header layouts of the profiles are defined in xref:e2e.adoc#e2e-header[E2E H
 [.specitem,oft-sid="dsn~up-attributes-e2e-header~1",oft-needs="impl,utest",oft-tags="TransportLayerImpl"]
 --
 If a message has an `e2eProfile`, it *MUST* be accompanied by an E2E header as defined in xref:e2e.adoc[E2E Protection].
-The E2E protection *MUST NOT* modify the bytes of the payload. The transport binding in xref:../up-l1/README.adoc[uP-L1] defines where the bytes of the E2E header are carried.
+The E2E header accompanies the message and the bytes of the payload *MUST NOT* be modified. The transport binding in xref:../up-l1/README.adoc[uP-L1] defines where the bytes of the E2E header are carried. The bytes protected by the CRC are defined in xref:e2e.adoc#e2e-crc-range[Protected Byte Range].
 --
 
-NOTE: The mechanism, including the bytes covered by the CRC, is described in xref:e2e.adoc[E2E Protection].
+NOTE: The mechanism is described in xref:e2e.adoc[E2E Protection]. The protected bytes are defined only in xref:e2e.adoc#e2e-crc-range[Protected Byte Range], independent of where a transport binding carries the E2E header.
 
 NOTE: The result of an E2E check performed by a receiver (`E2EStatus`) is computed locally and is *not* an attribute
 of the message. It is defined in link:../up-core-api/uprotocol/v1/uattributes.proto[uattributes.proto].
