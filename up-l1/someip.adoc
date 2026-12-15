@@ -332,3 +332,25 @@ The SOME/IP _Message Type_ *MUST* be set according to the mapping defined below:
 | != UCode.Ok | no | 0x80 (_RESPONSE_)
 | != UCode.Ok | yes | 0x81 (_ERROR_)
 |===
+
+=== E2E Protection
+
+A SOME/IP message whose `UAttributes` contain an `e2eProfile` (see xref:../basics/uattributes.adoc#e2e-attributes[E2E Protection Attributes]) carries an End-to-End (E2E) header. The header layouts, the CRC, the counter handling and the receiver checks are defined in xref:../basics/e2e.adoc[E2E Protection]. This section defines only the parts that are specific to SOME/IP.
+
+[.specitem,oft-sid="dsn~up-transport-someip-e2e-header-placement~1",oft-needs="impl,utest",oft-tags="TransportLayerImpl"]
+--
+If a message has an `e2eProfile`, the transport *MUST* place the E2E header at the start of the SOME/IP payload, followed by the message's payload, because SOME/IP has no separate block for message attributes.
+The receiver *MUST* remove the E2E header before handing the payload on to the application.
+--
+
+[.specitem,oft-sid="dsn~up-transport-someip-e2e-configuration~1",oft-needs="impl,utest",oft-tags="TransportLayerImpl"]
+--
+SOME/IP carries neither the `e2eProfile` nor the `dataId` attribute. The transport *MUST* determine both from a static configuration that maps the message's source UUri to the profile and the data id, in the same way as for `payload_encoding_id`. The same configuration *MUST* be available to sender and receiver.
+--
+
+[.specitem,oft-sid="dsn~up-transport-someip-e2e-attributes~1",oft-needs="impl,utest",oft-tags="TransportLayerImpl"]
+--
+SOME/IP does not carry the protected attributes of a message. The transport *MUST* take the source UUri from the static configuration and the message type from the message, so that the receiver can reproduce the CRC defined in xref:../basics/e2e.adoc#e2e-crc-range[Protected Byte Range].
+--
+
+The outcome of the check is reported to the application as an `E2EStatus` as described in xref:../up-l2/api.adoc#e2e-status[E2E Protection Status].

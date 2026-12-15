@@ -68,6 +68,14 @@ message UAttributes {
     // The payload encoding identifier. See the uProtocol payload-encoding registry:
     // https://github.com/eclipse-uprotocol/up-spec/blob/main/basics/payload_encoding_registry.adoc
     optional uint32 payload_encoding_id = 12;
+
+    // The identifier of the End-to-End (E2E) protection profile that has been applied to this message's payload.
+    // If absent, the payload is not E2E protected.
+    optional uint32 e2e_profile = 13;
+
+    // The data identifier used by the E2E protection profile to detect masquerading and routing errors.
+    // Mandatory if e2e_profile is present.
+    optional uint32 data_id = 14;
 }
 
 
@@ -126,4 +134,63 @@ enum UPriority {
 
     // Network control such as Safety Critical
     UPRIORITY_CS6 = 7 [(uprotocol.ce_name) = "CS6"];
+}
+
+
+// The outcome of an End-to-End (E2E) protection check, performed by a receiver on a message's payload.
+// This is computed locally by the receiver and is never transmitted on the wire.
+enum E2ECheckResult {
+    // Unspecified result
+    E2E_CHECK_RESULT_UNSPECIFIED = 0;
+
+    // All checks passed. The payload can be used normally.
+    E2E_CHECK_RESULT_OK = 1;
+
+    // The counter is ahead of the previous one by more than one, but within the maximum tolerated
+    // difference. One or more messages have been lost. (Degraded)
+    E2E_CHECK_RESULT_OK_SOME_LOST = 2;
+
+    // The counter is the same as in the previously received message. (Degraded)
+    E2E_CHECK_RESULT_REPEATED = 3;
+
+    // The counter difference is larger than the maximum tolerated difference. This includes a counter
+    // that is lower than the previous one, i.e. a wrong sequence or reordering. (Degraded)
+    E2E_CHECK_RESULT_WRONG_SEQUENCE = 4;
+
+    // The received data is shorter than the E2E header, or its length does not match the length
+    // contained in the header. (Fatal)
+    E2E_CHECK_RESULT_LENGTH_ERROR = 5;
+
+    // The received data identifier does not match the expected one. (Fatal)
+    E2E_CHECK_RESULT_DATA_ID_ERROR = 6;
+
+    // The recomputed CRC does not match the received one. (Fatal)
+    E2E_CHECK_RESULT_CRC_ERROR = 7;
+
+    // The message has no e2e_profile, or a profile different from the configured one. (Fatal)
+    E2E_CHECK_RESULT_PROFILE_ERROR = 8;
+
+    // Reported without a message: no message with an OK or Degraded result arrived within the
+    // configured timeout.
+    E2E_CHECK_RESULT_TIMEOUT = 9;
+}
+
+
+// The result of the E2E protection check that a receiver has performed on a message.
+// This is computed locally by the receiver and is never transmitted on the wire.
+message E2EStatus {
+    // The outcome of the check.
+    E2ECheckResult result = 1;
+
+    // The identifier of the E2E protection profile that has been checked.
+    uint32 profile = 2;
+
+    // The data identifier contained in the received E2E header.
+    uint32 data_id = 3;
+
+    // The counter value contained in the received E2E header.
+    uint32 rx_counter = 4;
+
+    // The number of lost messages. Meaningful for E2E_CHECK_RESULT_OK_SOME_LOST, 0 otherwise.
+    uint32 lost_msgs = 5;
 }

@@ -27,6 +27,7 @@ The following are the foundational requirements for uProtocol specifications:
 * *xref:uuid.adoc[Unique Universal Identifier (UUID)]*
 * *xref:upriority.adoc[Message Priority (UPriority)]*
 * *xref:uattributes.adoc[uProtocol Attributes (UAttributes)]*
+* *xref:e2e.adoc[End-to-End (E2E) Protection]*
 * *xref:payload_encoding_registry.adoc[Payload-Encoding Registry]*
 * *xref:umessage.adoc[uProtocol Message (UMessage)]*
 * *xref:permissions.adoc[Permissions]*

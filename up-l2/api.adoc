@@ -93,3 +93,73 @@ Each xref:../languages.adoc[language-specific uProtocol library (Language Librar
 --
 
 NOTE: Additional information regarding implementation can be found in the respective language-specific uProtocol library documentation.
+
+[#e2e-status]
+== E2E Protection Status
+
+End-to-End (E2E) protection is applied by the communication layer: the communication layer of the sender protects a message and the communication layer of the receiver checks it. The mechanism is defined in xref:../basics/e2e.adoc[E2E Protection]. The outcome of the check is an `E2EStatus` as defined in link:../up-core-api/uprotocol/v1/uattributes.proto[uattributes.proto]. The status is computed by the receiver and is never sent on the wire.
+
+Implementations of the <<messaging-apis>>
+
+[.specitem,oft-sid="dsn~communication-layer-e2e-protect~1",oft-needs="impl,utest",oft-tags="CommunicationLayerImpl"]
+--
+* *MUST* protect messages of a topic that is configured for E2E protection, by adding an E2E header with the configured profile and data id and by setting the `e2eProfile` and `dataId` attributes accordingly. The CRC *MUST* be calculated using the configured source UUri and the message type, see xref:../basics/e2e.adoc#e2e-protected-attributes[Protected Attributes].
+--
+
+[.specitem,oft-sid="dsn~communication-layer-e2e-check~1",oft-needs="impl,utest",oft-tags="CommunicationLayerImpl"]
+--
+* *MUST* check received messages of a topic that is configured for E2E protection as defined in xref:../basics/e2e.adoc#e2e-checks[Receiver Checks], using the configured source UUri and the message type for the CRC check, see xref:../basics/e2e.adoc#e2e-protected-attributes[Protected Attributes].
+--
+
+[.specitem,oft-sid="dsn~communication-layer-e2e-forwarding~1",oft-needs="impl,utest",oft-tags="CommunicationLayerImpl"]
+--
+* *MUST* rely on transports and bridges forwarding the E2E header and the payload unmodified, see xref:../basics/e2e.adoc#e2e-overview[Overview and Responsibilities].
+--
+
+The check results fall into four classes:
+
+.E2E Check Result Classes
+[cols="1,2m,3a", options="header,autowidth"]
+|===
+| Class | E2ECheckResult | Expected application behavior
+
+| OK
+| E2E_CHECK_RESULT_OK
+| The payload can be used normally.
+
+| Degraded
+| E2E_CHECK_RESULT_OK_SOME_LOST, E2E_CHECK_RESULT_REPEATED, E2E_CHECK_RESULT_WRONG_SEQUENCE
+| The payload passed the integrity checks but messages have been lost, repeated or received in a wrong sequence. The payload is delivered together with the `E2EStatus`. The application decides, e.g. based on `lost_msgs`, whether to use the payload or to fall back to a safe value.
+
+| Fatal
+| E2E_CHECK_RESULT_LENGTH_ERROR, E2E_CHECK_RESULT_DATA_ID_ERROR, E2E_CHECK_RESULT_CRC_ERROR, E2E_CHECK_RESULT_PROFILE_ERROR
+| The payload cannot be trusted. It is not delivered to the application, but the listener is informed of the result.
+
+| No data
+| E2E_CHECK_RESULT_TIMEOUT
+| No message with an OK or degraded result has arrived within the configured timeout. The result is reported without a message.
+|===
+
+Implementations of the <<messaging-apis>>
+
+[.specitem,oft-sid="dsn~communication-layer-e2e-status~1",oft-needs="impl,utest",oft-tags="CommunicationLayerImpl"]
+--
+* *MUST* make the `E2EStatus` of a message available to the receiving listener together with the message, if the message has an `e2eProfile`.
+--
+
+[.specitem,oft-sid="dsn~communication-layer-e2e-fatal~1",oft-needs="impl,utest",oft-tags="CommunicationLayerImpl"]
+--
+* *MUST NOT* deliver the payload of a message with a fatal E2E check result, and *MUST* inform the listener of the fatal result.
+--
+
+[.specitem,oft-sid="dsn~communication-layer-e2e-degraded~1",oft-needs="impl,utest",oft-tags="CommunicationLayerImpl"]
+--
+* *MUST* deliver the payload of a message with a degraded E2E check result together with its `E2EStatus`.
+--
+
+[.specitem,oft-sid="dsn~communication-layer-e2e-timeout~1",oft-needs="impl,utest",oft-tags="CommunicationLayerImpl"]
+--
+* *MUST* support a configurable timeout per protected topic, and *MUST* report `E2E_CHECK_RESULT_TIMEOUT` to the listener if no message with an OK or degraded result has arrived within it.
+--
+
+NOTE: How the status is handed to the listener (e.g. a wrapper type or an additional callback argument) is left to the language-specific libraries.
