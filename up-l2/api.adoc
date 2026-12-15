@@ -103,12 +103,12 @@ Implementations of the <<messaging-apis>>
 
 [.specitem,oft-sid="dsn~communication-layer-e2e-protect~1",oft-needs="impl,utest",oft-tags="CommunicationLayerImpl"]
 --
-* *MUST* protect messages of a topic that is configured for E2E protection, by adding an E2E header with the configured profile and data id and by setting the `e2eProfile` and `dataId` attributes accordingly.
+* *MUST* protect messages of a topic that is configured for E2E protection, by adding an E2E header with the configured profile and data id and by setting the `e2eProfile` and `dataId` attributes accordingly. The CRC *MUST* be calculated using the configured source UUri and the message type, see xref:../basics/e2e.adoc#e2e-protected-attributes[Protected Attributes].
 --
 
 [.specitem,oft-sid="dsn~communication-layer-e2e-check~1",oft-needs="impl,utest",oft-tags="CommunicationLayerImpl"]
 --
-* *MUST* check received messages of a topic that is configured for E2E protection as defined in xref:../basics/e2e.adoc#e2e-checks[Receiver Checks].
+* *MUST* check received messages of a topic that is configured for E2E protection as defined in xref:../basics/e2e.adoc#e2e-checks[Receiver Checks], using the configured source UUri and the message type for the CRC check, see xref:../basics/e2e.adoc#e2e-protected-attributes[Protected Attributes].
 --
 
 [.specitem,oft-sid="dsn~communication-layer-e2e-forwarding~1",oft-needs="impl,utest",oft-tags="CommunicationLayerImpl"]
