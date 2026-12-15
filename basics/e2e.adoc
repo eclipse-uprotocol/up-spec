@@ -23,7 +23,7 @@ SPDX-License-Identifier: Apache-2.0
 
 End-to-End (E2E) protection allows a receiver to detect communication faults between the sender and the receiver of a message, e.g. corrupted, lost, repeated, reordered or misrouted messages. It is independent of the transport and of the payload format.
 
-A sender adds an _E2E header_ to a message. The header contains a checksum (CRC), a counter and a data identifier. A receiver checks the header against the received message and reports the outcome as an `E2EStatus`, which is defined in link:../up-core-api/uprotocol/v1/uattributes.proto[uattributes.proto] and is computed locally by the receiver. It is never sent on the wire.
+A sender adds an _E2E header_ to a message. The header contains a checksum (CRC), a counter and a data identifier. The CRC in the header covers the header fields, the payload and a small set of message attributes. A receiver checks the header against the received message and reports the outcome as an `E2EStatus`, which is defined in link:../up-core-api/uprotocol/v1/uattributes.proto[uattributes.proto] and is computed locally by the receiver. It is never sent on the wire.
 
 The responsibilities are distributed as follows:
 
@@ -97,13 +97,46 @@ The E2E header of a message *MUST* have the layout defined for the message's `e2
 --
 The `CRC` field *MUST* contain the CRC, calculated with the parameters of the message's profile, over the following bytes in this order:
 
-. all bytes of the E2E header except the `CRC` field, in the order in which they appear in the header, followed by
+. the protected attributes, encoded as defined in <<e2e-protected-attributes>>, followed by
+. the `DataID` field (4 bytes), followed by
+. the `Length` field (2 bytes, Profile 4 only), followed by
+. the `Counter` field (2 bytes for Profile 4, 4 bytes for Profile 7), followed by
 . all bytes of the payload.
 
-The range *MUST* be the same regardless of where a transport binding carries the E2E header.
+The `CRC` field is not part of the range. All header fields are used as their big-endian bytes. The range *MUST* be the same regardless of where a transport binding carries the E2E header. `Length` is the value of the header field, i.e. the length of the E2E header plus the payload.
 --
 
+.Concatenation of the Protected Byte Range
+[cols="1,3", options="header,autowidth"]
+|===
+| Profile | Protected bytes
+
+| Profile 4 | attributes \|\| DataID (4) \|\| Length (2) \|\| Counter (2) \|\| payload
+| Profile 7 | attributes \|\| DataID (4) \|\| Counter (4) \|\| payload
+|===
+
 NOTE: This is the only place that defines the protected byte range.
+
+[#e2e-protected-attributes]
+=== Protected Attributes
+
+.Protected Attributes
+[cols="1,2,4", options="header,autowidth"]
+|===
+| Order | Attribute | Encoding
+
+| 1 | Message type | The numeric value of `UMessageType`, 1 byte
+| 2 | Source UUri | Taken from the configuration of the topic, see <<e2e-configuration>>: the length of `authority_name` in bytes (2 bytes), the UTF-8 bytes of `authority_name`, `ue_type_id` (4 bytes), `ue_instance_id` (4 bytes), `ue_version_major` (4 bytes), `resource_id` (4 bytes)
+|===
+
+[.specitem,oft-sid="dsn~e2e-protected-attributes~1",oft-needs="impl,utest",oft-tags="CommunicationLayerImpl"]
+--
+The protected attributes *MUST* be encoded as defined in the table above, in the order of the table. All numeric values *MUST* be unsigned and in big-endian byte order. The encoding is independent of the protobuf serialization of the attributes. No other attributes are part of the protected byte range.
+--
+
+The set of protected attributes is defined in this section only and can be extended here.
+
+NOTE: A receiver can only reproduce attribute bytes that every transport binding preserves. SOME/IP, for example, does not carry the UUID, the priority or the ttl of a message, and a uStreamer may set the sink of a Publish message. Therefore these attributes are not part of the protected byte range.
 
 [#e2e-counter]
 == Counter
@@ -150,7 +183,7 @@ E2E protection is configured per protected topic, identified by the source UUri 
 
 [.specitem,oft-sid="dsn~e2e-configuration~1",oft-needs="impl,utest",oft-tags="CommunicationLayerImpl"]
 --
-The configuration of a protected topic *MUST* contain the profile and the data id. The same profile and data id configuration *MUST* be available to the sender and the receiver. The configuration of a receiver *MUST* additionally contain `MaxDeltaCounter` and the timeout defined in xref:../up-l2/api.adoc#e2e-status[E2E Protection Status].
+The configuration of a protected topic *MUST* contain the profile and the data id. The configuration *MUST* also contain the source UUri, which is the key of the topic. The same profile, data id and source UUri configuration *MUST* be available to the sender and the receiver, and both *MUST* use the configured source UUri and the message type when they calculate and check the CRC, see <<e2e-protected-attributes>>. The configuration of a receiver *MUST* additionally contain `MaxDeltaCounter` and the timeout defined in xref:../up-l2/api.adoc#e2e-status[E2E Protection Status].
 --
 
 NOTE: The `dataId` is a configured identifier of the topic. It is not derived from the UUri.
