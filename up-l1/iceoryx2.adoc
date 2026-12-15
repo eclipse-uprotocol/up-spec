@@ -109,6 +109,17 @@ That encapsulates the following additional properties in Rust:
 * members don't implement `Drop` explicitly
 * has a `'static` lifetime
 
+=== E2E Protection
+
+A message whose `UAttributes` contain an `e2eProfile` (see xref:../basics/uattributes.adoc#e2e-attributes[E2E Protection Attributes]) carries an End-to-End (E2E) header. The header layouts, the CRC, the counter handling and the receiver checks are defined in xref:../basics/e2e.adoc[E2E Protection]. This section defines only the parts that are specific to iceoryx2.
+
+[.specitem,oft-sid="dsn~up-transport-iceoryx2-e2e-header-placement~1",oft-needs="impl,utest",oft-tags="TransportLayerImpl"]
+--
+If a message has an `e2eProfile`, the transport *MUST* carry the E2E header next to the `UAttributes` in the iceoryx2 user header that precedes the payload, and *MUST NOT* place it in the sample payload. The bytes and the alignment of the sample payload *MUST* be the same as without E2E protection, so that a receiver can read the payload in place without copying it.
+--
+
+The protected bytes are the same as for every other transport, see xref:../basics/e2e.adoc#e2e-crc-range[Protected Byte Range]. This allows a uStreamer to forward the message to a different transport without changing the E2E header.
+
 == iceoryx2 Service Name Structure
 
 Message producers publish messages to the iceory2 inter-process communication using _ServiceNames_. Other clients can then use the same _ServiceName_ to receive the messages that are being published.
