@@ -11,7 +11,7 @@
  * SPDX-FileType: SOURCE
  * SPDX-License-Identifier: Apache-2.0
  */
-syntax = "proto3";
+edition = "2026";
 
 package uprotocol.v1;
 
@@ -20,7 +20,7 @@ import "uprotocol/v1/ucode.proto";
 
 option java_package = "org.eclipse.uprotocol.v1";
 option java_outer_classname = "UStatusProto";
-option java_multiple_files = true;
+option features.default_symbol_visibility = EXPORT_TOP_LEVEL;
 
 // uProtocol Error model for all uProtocol APIs that is loosely based off
 // google.rpc.Status
@@ -31,7 +31,7 @@ message UStatus {
   // A developer-facing error message, which should be in English. Any
   // user-facing error message should be localized and sent in the
   // details field, or localized by the client.
-  optional string message = 2;
+  string message = 2;
 
   // A list of messages that carry the error details. There is a common set of
   // message types for APIs to use.

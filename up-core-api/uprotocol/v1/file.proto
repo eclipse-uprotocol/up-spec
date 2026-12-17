@@ -11,13 +11,12 @@
  * SPDX-FileType: SOURCE
  * SPDX-License-Identifier: Apache-2.0
  */
-syntax = "proto3";
+edition = "2026";
 
 package uprotocol.v1;
 
 option java_package = "org.eclipse.uprotocol.v1";
-option java_multiple_files = true;
-
+option features.default_symbol_visibility = EXPORT_TOP_LEVEL;
 
 // File Message
 // Files can be attached to uProtocol in the headers
@@ -26,7 +25,7 @@ message File {
   string name = 1;
 
   // File size attribute
-  optional uint64 size = 2;
+  uint64 size = 2;
 
   // Optional file checksum
   Checksum checksum = 3;
