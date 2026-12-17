@@ -262,9 +262,12 @@ NOTES::
 
 ==== Communication Status
 
-_Incoming_ SOME/IP _RESPONSE_ and _ERROR_ messages are mapped to uProtocol RPC Response messages. The _Return Code_ of these messages indicates the outcome of the RPC and *MUST* be translated to a corresponding _commstatus_ in the uProtocol xref:../basics/uattributes.adoc#response-attributes[RPC Response message] as defined below:
+[.specitem,oft-sid="dsn~up-transport-someip-inbound-return-code-mapping~1", oft-needs="impl,utest", oft-tags="TransportLayerImpl"]
+--
+_Incoming_ SOME/IP _RESPONSE_ and _ERROR_ messages are mapped to uProtocol RPC Response messages. The _Return Code_ of these messages indicates the outcome of the RPC and *MUST* be translated to a corresponding _commstatus_ in the uProtocol xref:../basics/uattributes.adoc#response-attributes[RPC Response message] as defined in <<someip-return-code-to-ucode-mapping>>.
 
 .Return Code Mapping
+[[someip-return-code-to-ucode-mapping]]
 [cols="2,2", width="75%",options="header,autowidth"]
 |===
 | SOME/IP Return Code | commstatus
@@ -284,15 +287,37 @@ _Incoming_ SOME/IP _RESPONSE_ and _ERROR_ messages are mapped to uProtocol RPC R
 | 0x20 - 0x5e | UCode.Unknown
 
 |===
+--
 
 (Existing) SOME/IP services may use custom Return Codes from the 0x20 - 0x5e range to indicate specific errors as defined in the service contract. Implementations of this specification *MAY* provide means to configure the mapping of these custom Return Codes to specific uProtocol commstatus values instead of relying on this generic mapping.
 
-SOME/IP service contract designers are encouraged to define and document these custom Return Codes clearly to ensure proper handling by clients. Additionally, designers can inrease interoperability with uProtocol clients by adopting the custom Return Codes defined in <<ucode-to-someip-return-code-mapping>> below.
+SOME/IP service contract designers are encouraged to define and document these custom Return Codes clearly to ensure proper handling by clients. Additionally, designers can increase interoperability with uProtocol clients by adopting the custom Return Codes defined in <<ucode-to-someip-return-code-mapping>> below.
 
-_Outgoing_ uProtocol RPC Response messages are mapped to either a SOME/IP _RESPONSE_ or _ERROR_ message. The _commstatus_ of the uProtocol xref:../basics/uattributes.adoc#response-attributes[RPC Response message] indicates the outcome of the RPC and *MUST* be translated to the corresponding _Return Code_ of the sent SOME/IP messages as defined below:
+[.specitem,oft-sid="dsn~up-transport-someip-outbound-message-type-mapping~1", oft-needs="impl,utest", oft-tags="TransportLayerImpl"]
+--
+_Outgoing_ uProtocol RPC Response messages are mapped to either a SOME/IP _RESPONSE_ or _ERROR_ message. The SOME/IP _Message Type_ *MUST* be set according to the mapping defined in <<ucode-to-someip-message-type-mapping>>.
 
-[#ucode-to-someip-return-code-mapping]
+.UCode to SOME/IP Message Type Mapping
+[[ucode-to-someip-message-type-mapping]]
+[cols="1m,2m,1m", width="90%",options="header,autowidth"]
+|===
+| commstatus | non-empty payload present? | SOME/IP Message Type
+
+| UCode.Ok | no | 0x80 (_RESPONSE_)
+| UCode.Ok | yes | 0x80 (_RESPONSE_)
+| != UCode.Ok | no | 0x80 (_RESPONSE_)
+| != UCode.Ok | yes | 0x81 (_ERROR_)
+|===
+
+A service sending a SOME/IP _ERROR_ message *SHOULD* include error details in the payload as suggested by the {autosar-someip}[AUTOSAR SOME/IP Specification, Section 5.2.6.2].
+--
+
+[.specitem,oft-sid="dsn~up-transport-someip-outbound-ucode-mapping~1", oft-needs="impl,utest", oft-tags="TransportLayerImpl"]
+--
+The _commstatus_ of an _outgoing_ uProtocol xref:../basics/uattributes.adoc#response-attributes[RPC Response message] indicates the outcome of the RPC and *MUST* be translated to the corresponding SOME/IP message _Return Code_ as defined in <<ucode-to-someip-return-code-mapping>>.
+
 .UCode to SOME/IP Return Code Mapping
+[[ucode-to-someip-return-code-mapping]]
 [cols="2m,1m", width="90%",options="header,autowidth"]
 |===
 | commstatus | SOME/IP Return Code
@@ -315,20 +340,6 @@ _Outgoing_ uProtocol RPC Response messages are mapped to either a SOME/IP _RESPO
 | UCode.DataLoss | 0x2f
 | UCode.Unauthenticated | 0x30
 |===
+--
 
 NOTE: Mapping UCodes to Return Codes in the `0x21` - `0x30` range allows uProtocol application level errors to be used in SOME/IP service contracts. If a (SOME/IP) client does not recognize custom Return Codes, it can still simply handle these errors generically as _E_NOT_OK_.
-
-A service sending a SOME/IP _ERROR_ message *MAY* also include error details in the payload as suggested by the {autosar-someip}[AUTOSAR SOME/IP Specification, Section 5.2.6.2].
-
-The SOME/IP _Message Type_ *MUST* be set according to the mapping defined below:
-
-.UCode to SOME/IP Message Type Mapping
-[cols="1m,2m,1m", width="90%",options="header,autowidth"]
-|===
-| commstatus | non-empty payload present? | SOME/IP Message Type
-
-| UCode.Ok | no | 0x80 (_RESPONSE_)
-| UCode.Ok | yes | 0x80 (_RESPONSE_)
-| != UCode.Ok | no | 0x80 (_RESPONSE_)
-| != UCode.Ok | yes | 0x81 (_ERROR_)
-|===
