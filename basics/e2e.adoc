@@ -1,0 +1,215 @@
+= End-to-End (E2E) Protection
+:toc: preamble
+:sectnums:
+
+The key words "*MUST*", "*MUST NOT*", "*REQUIRED*", "*SHALL*", "*SHALL NOT*", "*SHOULD*", "*SHOULD NOT*", "*RECOMMENDED*", "*MAY*", and "*OPTIONAL*" in this document are to be interpreted as described in https://www.rfc-editor.org/info/bcp14[IETF BCP14 (RFC2119 & RFC8174)]
+
+----
+SPDX-FileCopyrightText: 2026 Contributors to the Eclipse Foundation
+
+See the NOTICE file(s) distributed with this work for additional
+information regarding copyright ownership.
+
+This program and the accompanying materials are made available under
+the terms of the Apache License Version 2.0 which is available at
+https://www.apache.org/licenses/LICENSE-2.0
+ 
+SPDX-FileType: DOCUMENTATION
+SPDX-License-Identifier: Apache-2.0
+----
+
+[#e2e-overview]
+== Overview and Responsibilities
+
+End-to-End (E2E) protection allows a receiver to detect communication faults between the sender and the receiver of a message, e.g. corrupted, lost, repeated, reordered or misrouted messages. It is independent of the transport and of the payload format.
+
+A sender adds an _E2E header_ to a message. The header contains a checksum (CRC), a counter and a data identifier. The CRC in the header covers the header fields, the payload and a small set of message attributes. A receiver checks the header against the received message and reports the outcome as an `E2EStatus`, which is defined in link:../up-core-api/uprotocol/v1/uattributes.proto[uattributes.proto] and is computed locally by the receiver. It is never sent on the wire.
+
+The responsibilities are distributed as follows:
+
+* The communication layer of the sender protects the message, i.e. it creates the E2E header and sets the `e2eProfile` and `dataId` attributes (see xref:uattributes.adoc#e2e-attributes[E2E Protection Attributes]).
+* The communication layer of the receiver checks the message as defined in this document and reports the result as described in xref:../up-l2/api.adoc#e2e-status[E2E Protection Status].
+* Transports and uStreamers carry the E2E header and the payload. Each transport binding defines only _where_ the bytes of the E2E header are carried, e.g. in front of the payload or next to the message attributes.
+
+[.specitem,oft-sid="dsn~e2e-unmodified-forwarding~1",oft-needs="impl,utest",oft-tags="TransportLayerImpl"]
+--
+A transport and a uStreamer *MUST NOT* change or recompute the bytes of the E2E header or the bytes of the payload of a message that has an `e2eProfile`. They *MAY* move the E2E header from the carriage position of one transport binding to the carriage position of another.
+--
+
+Because the protected bytes are the same for all transports, a message can be checked end to end even if it has been forwarded between different transports.
+
+NOTE: The CRC algorithms used by the profiles below are taken from the AUTOSAR E2E Protocol Specification. The header layouts are defined by this specification and are not wire-compatible with AUTOSAR E2E.
+
+[#e2e-header]
+== Header Layouts
+
+[.specitem,oft-sid="dsn~e2e-header-layout~1",oft-needs="impl,utest",oft-tags="CommunicationLayerImpl"]
+--
+The E2E header of a message *MUST* have the layout defined for the message's `e2eProfile`. All multi-byte fields of an E2E header *MUST* be encoded in big-endian byte order (most significant byte first).
+--
+
+[#e2e-profile-4]
+=== Profile 4 (CRC-32)
+
+.Profile 4 Header (12 bytes)
+[cols="1,1,1,3", options="header,autowidth"]
+|===
+| Offset | Size | Field | Description
+
+| 0 | 4 | CRC | CRC-32, see <<e2e-crc>>
+| 4 | 2 | Counter | 16-bit message counter
+| 6 | 4 | DataID | Identifies the protected data
+| 10 | 2 | Length | Total length in bytes of the E2E header and the payload
+|===
+
+[#e2e-profile-7]
+=== Profile 7 (CRC-64)
+
+.Profile 7 Header (16 bytes)
+[cols="1,1,1,3", options="header,autowidth"]
+|===
+| Offset | Size | Field | Description
+
+| 0 | 8 | CRC | CRC-64, see <<e2e-crc>>
+| 8 | 4 | Counter | 32-bit message counter
+| 12 | 4 | DataID | Identifies the protected data
+|===
+
+[#e2e-crc]
+== CRC
+
+.CRC Parameters
+[cols="1,1,1", options="header,autowidth"]
+|===
+| Parameter | Profile 4 | Profile 7
+
+| Width | 32 bit | 64 bit
+| Polynomial | `0xF4ACFB13` | `0x42F0E1EBA9EA3693`
+| Initial value | `0xFFFFFFFF` | `0xFFFFFFFFFFFFFFFF`
+| Input and output reflected | yes | yes
+| Final XOR value | `0xFFFFFFFF` | `0xFFFFFFFFFFFFFFFF`
+|===
+
+[#e2e-crc-range]
+=== Protected Byte Range
+
+[.specitem,oft-sid="dsn~e2e-crc-range~1",oft-needs="impl,utest",oft-tags="CommunicationLayerImpl"]
+--
+The `CRC` field *MUST* contain the CRC, calculated with the parameters of the message's profile, over the following bytes in this order:
+
+. the protected attributes, encoded as defined in <<e2e-protected-attributes>>, followed by
+. the `DataID` field (4 bytes), followed by
+. the `Length` field (2 bytes, Profile 4 only), followed by
+. the `Counter` field (2 bytes for Profile 4, 4 bytes for Profile 7), followed by
+. all bytes of the payload.
+
+The `CRC` field is not part of the range. All header fields are used as their big-endian bytes. The range *MUST* be the same regardless of where a transport binding carries the E2E header. `Length` is the value of the header field, i.e. the length of the E2E header plus the payload.
+--
+
+.Concatenation of the Protected Byte Range
+[cols="1,3", options="header,autowidth"]
+|===
+| Profile | Protected bytes
+
+| Profile 4 | attributes \|\| DataID (4) \|\| Length (2) \|\| Counter (2) \|\| payload
+| Profile 7 | attributes \|\| DataID (4) \|\| Counter (4) \|\| payload
+|===
+
+NOTE: This is the only place that defines the protected byte range.
+
+[#e2e-protected-attributes]
+=== Protected Attributes
+
+.Protected Attributes
+[cols="1,2,4", options="header,autowidth"]
+|===
+| Order | Attribute | Encoding
+
+| 1 | Message type | The numeric value of `UMessageType`, 1 byte
+| 2 | Source UUri | Taken from the configuration of the topic, see <<e2e-configuration>>: the length of `authority_name` in bytes (2 bytes), the UTF-8 bytes of `authority_name`, `ue_type_id` (4 bytes), `ue_instance_id` (4 bytes), `ue_version_major` (4 bytes), `resource_id` (4 bytes)
+|===
+
+[.specitem,oft-sid="dsn~e2e-protected-attributes~1",oft-needs="impl,utest",oft-tags="CommunicationLayerImpl"]
+--
+The protected attributes *MUST* be encoded as defined in the table above, in the order of the table. All numeric values *MUST* be unsigned and in big-endian byte order. The encoding is independent of the protobuf serialization of the attributes. No other attributes are part of the protected byte range.
+--
+
+The set of protected attributes is defined in this section only and can be extended here.
+
+NOTE: A receiver can only reproduce attribute bytes that every transport binding preserves. SOME/IP, for example, does not carry the UUID, the priority or the ttl of a message, and a uStreamer may set the sink of a Publish message. Therefore these attributes are not part of the protected byte range.
+
+[#e2e-counter]
+== Counter
+
+[.specitem,oft-sid="dsn~e2e-counter-sender~1",oft-needs="impl,utest",oft-tags="CommunicationLayerImpl"]
+--
+A sender *MUST* increment the `Counter` by one for every message it protects with the same `DataID`. After the maximum value of the counter field (`0xFFFF` for Profile 4, `0xFFFFFFFF` for Profile 7) the counter *MUST* wrap around to `0`.
+--
+
+A receiver keeps the counter of the last accepted message per protected topic. The maximum tolerated counter difference, `MaxDeltaCounter`, is a receiver configuration value. It is at least `1`. The default value is `1`, i.e. no gap is tolerated.
+
+[.specitem,oft-sid="dsn~e2e-counter-receiver~1",oft-needs="impl,utest",oft-tags="CommunicationLayerImpl"]
+--
+A receiver *MUST* evaluate the `Counter` of a message that passed the checks preceding the counter check as follows:
+
+* If the receiver has no previous counter, the result is `E2E_CHECK_RESULT_OK`.
+* Otherwise the receiver *MUST* calculate `delta = (received - last) modulo 2^w`, where `w` is the width of the counter field (16 bit for Profile 4, 32 bit for Profile 7), and
+** `delta == 0` results in `E2E_CHECK_RESULT_REPEATED`,
+** `delta == 1` results in `E2E_CHECK_RESULT_OK`,
+** `1 < delta <= MaxDeltaCounter` results in `E2E_CHECK_RESULT_OK_SOME_LOST` and `lost_msgs` is set to `delta - 1`,
+** `delta > MaxDeltaCounter` results in `E2E_CHECK_RESULT_WRONG_SEQUENCE`. This includes a counter that is lower than the last one.
+
+The receiver *MUST* store the received counter as the last counter only if the profile, length, data id and CRC checks have passed and the result is not `E2E_CHECK_RESULT_REPEATED`. After `E2E_CHECK_RESULT_OK_SOME_LOST` and `E2E_CHECK_RESULT_WRONG_SEQUENCE` the receiver resynchronizes to the received counter.
+--
+
+[#e2e-checks]
+== Receiver Checks
+
+[.specitem,oft-sid="dsn~e2e-check-order~1",oft-needs="impl,utest",oft-tags="CommunicationLayerImpl"]
+--
+A receiver *MUST* perform the following checks in this order and stop at the first failing check:
+
+. The message has an `e2eProfile` and it is the configured one (otherwise `E2E_CHECK_RESULT_PROFILE_ERROR`).
+. The received data is at least as long as the E2E header and, for Profile 4, the `Length` field is equal to the length of the received E2E header plus payload (otherwise `E2E_CHECK_RESULT_LENGTH_ERROR`).
+. The `DataID` in the header matches the configured `dataId` (otherwise `E2E_CHECK_RESULT_DATA_ID_ERROR`).
+. The CRC calculated by the receiver over the <<e2e-crc-range, protected byte range>> matches the `CRC` field (otherwise `E2E_CHECK_RESULT_CRC_ERROR`).
+. The counter check defined in <<e2e-counter>>.
+--
+
+[#e2e-configuration]
+== Configuration
+
+E2E protection is configured per protected topic, identified by the source UUri of its messages.
+
+[.specitem,oft-sid="dsn~e2e-configuration~1",oft-needs="impl,utest",oft-tags="CommunicationLayerImpl"]
+--
+The configuration of a protected topic *MUST* contain the profile and the data id. The configuration *MUST* also contain the source UUri, which is the key of the topic. The same profile, data id and source UUri configuration *MUST* be available to the sender and the receiver, and both *MUST* use the configured source UUri and the message type when they calculate and check the CRC, see <<e2e-protected-attributes>>. The configuration of a receiver *MUST* additionally contain `MaxDeltaCounter` and the timeout defined in xref:../up-l2/api.adoc#e2e-status[E2E Protection Status].
+--
+
+NOTE: The `dataId` is a configured identifier of the topic. It is not derived from the UUri.
+
+[.specitem,oft-sid="dsn~e2e-profile-mismatch~1",oft-needs="impl,utest",oft-tags="CommunicationLayerImpl"]
+--
+A receiver that is configured to expect E2E protection for a topic *MUST* treat a message without `e2eProfile`, or with an `e2eProfile` other than the configured one, as `E2E_CHECK_RESULT_PROFILE_ERROR`.
+--
+
+This prevents a corrupted or removed attribute from silently lowering the protection of a message.
+
+[#e2e-results]
+== Check Results
+
+.E2E Check Results
+[cols="2m,3,1", options="header,autowidth"]
+|===
+| E2ECheckResult | Meaning | Class
+
+| E2E_CHECK_RESULT_OK | All checks passed. | OK
+| E2E_CHECK_RESULT_OK_SOME_LOST | The counter is ahead of the last one by more than one, but not more than `MaxDeltaCounter`. `lost_msgs` contains the number of lost messages. | Degraded
+| E2E_CHECK_RESULT_REPEATED | The counter is the same as in the last accepted message. | Degraded
+| E2E_CHECK_RESULT_WRONG_SEQUENCE | The counter difference is larger than `MaxDeltaCounter`, including a counter that went backwards. | Degraded
+| E2E_CHECK_RESULT_LENGTH_ERROR | The received data is too short or the `Length` field does not match. | Fatal
+| E2E_CHECK_RESULT_DATA_ID_ERROR | The `DataID` does not match the configured one. | Fatal
+| E2E_CHECK_RESULT_CRC_ERROR | The calculated CRC does not match the `CRC` field. | Fatal
+| E2E_CHECK_RESULT_PROFILE_ERROR | The message has no `e2eProfile`, or one other than the configured one. | Fatal
+| E2E_CHECK_RESULT_TIMEOUT | Reported without a message: no message with an OK or Degraded result arrived within the configured timeout. | No data
+|===
