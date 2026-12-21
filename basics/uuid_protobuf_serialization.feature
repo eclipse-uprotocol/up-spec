@@ -17,8 +17,6 @@ Feature: Efficient binary encoding of uProtocol UUIDs
     Developers using a uProtocol language library should be able to get the binary
     encoding of a uProtocol UUID instance as specified by the UUID proto3 definition file.
 
-    [utest->req~uuid-proto~1]
-
     The byte sequences representing the Protocol Buffer encodings have been created
     using https://www.protobufpal.com/ based on the UUID proto3 definition from the
     uProtocol specification.
@@ -26,6 +24,8 @@ Feature: Efficient binary encoding of uProtocol UUIDs
     Note that comparing the serialized Protobuf to the byte sequence is not feasible
     due to the fact that Proto serialization is not intended/designed to be canonical,
     as outlined here: https://protobuf.dev/programming-guides/serialization-not-canonical/
+
+    # [utest->req~uuid-proto~1]
 
     Given a UUID having MSB <uuid_msb> and LSB <uuid_lsb>
     When serializing the UUID to its protobuf wire format
