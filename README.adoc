@@ -1,11 +1,10 @@
 = Eclipse uProtocol Specification
 :toc: preamble
 :sectnums:
+:toclevels: 3
 :showtitle!:
 
 image:https://github.com/eclipse-uprotocol/.github/blob/main/logo/uprotocol_logo.png?raw=true[uProtocol Logo,width=640]
-
-The key words "*MUST*", "*MUST NOT*", "*REQUIRED*", "*SHALL*", "*SHALL NOT*", "*SHOULD*", "*SHOULD NOT*", "*RECOMMENDED*", "*MAY*", and "*OPTIONAL*" in this document are to be interpreted as described in https://www.rfc-editor.org/info/bcp14[IETF BCP14 (RFC2119 & RFC8174)]
 
 ----
 SPDX-FileCopyrightText: 2023 Contributors to the Eclipse Foundation
@@ -16,44 +15,146 @@ information regarding copyright ownership.
 This program and the accompanying materials are made available under
 the terms of the Apache License Version 2.0 which is available at
 https://www.apache.org/licenses/LICENSE-2.0
- 
+
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: Apache-2.0
 ----
 
 == Overview
 
-uProtocol is a communication protocol that enables software applications (uEntities) to easily communicate with each other running in distributed systems. The protocol is designed to be lightweight, efficient, easy to use, and run on top of any other communication middleware (transport) such as SOME/IP, MQTT, zenoh, HTTP, etc...
+uProtocol lets applications and services (uEntities) exchange messages across distributed systems.
+Its lightweight design supports middleware such as SOME/IP, MQTT, Zenoh, and HTTP.
 
-To achieve the above mentioned objectives, we have split the specifications into sections (folders) that are:
+* xref:basics/README.adoc[The Basics] covers addressing, identifiers, and message headers.
+* The xref:up-l1/README.adoc[Transport Layer] (uP-L1) defines a common interface for sending and receiving messages over a transport.
+* The xref:up-l2/README.adoc[Communication Layer] (uP-L2) defines transport-independent APIs for publish/subscribe, notifications, and RPC in each programming language.
+* The xref:up-l3/README.adoc[Application Layer] (uP-L3) defines shared service contracts for subscription management, discovery, and event caching.
 
- * xref:basics/README.adoc[*The Basics:*] Foundational principles and concepts of uProtocol (ex. such as addressing, IDs, message header definitions, etc...). 
+[[reading-the-specification]]
+=== Reading the specification
 
- * xref:up-l1/README.adoc[*Transport layer (uP-L1):*] Common interface for sending and receiving of messages intended to be implemented employing a particular communication middleware technology (ex. MQTT, SOME/IP, HTTP, Zenoh, etc...).
+Specification chapters use the conventions below for normative keywords, specification item identifiers, and notes and examples.
 
- * xref:up-l2/README.adoc[*Communication Layer (uP-L2):*] The common transport agnostic, programming language specific, API for the publisher/subscriber, notification, and RPC messaging patterns used by application/service developers to communicate with each other.
+[[normative-keywords]]
+==== Normative keywords
 
-* xref:up-l3/README.adoc[*Application Layer (uP-L3):*] Service contracts for subscription management, service/device discovery, and event caching that is common across all deployments (implementations) of uProtocol.
+~<<def-spec-normative-keywords,+[def~spec-normative-keywords~1]+>>~
 
+[[def-spec-normative-keywords]]
+[.specitem,oft-sid="def~spec-normative-keywords~1",oft-title="Normative keywords",oft-tags="SpecGovernance"]
+--
+In this specification, _normative keywords_ are the key words defined in https://www.rfc-editor.org/info/bcp14[BCP 14] (https://www.rfc-editor.org/rfc/rfc2119[RFC 2119] and https://www.rfc-editor.org/rfc/rfc8174[RFC 8174]), interpreted as described in BCP 14 when, and only when, they appear in all capitals.
+--
+
+[#note-bcp14-keywords]
+NOTE: The BCP 14 key words are "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT", "SHOULD", "SHOULD NOT", "RECOMMENDED", "NOT RECOMMENDED", "MAY", and "OPTIONAL". When not in all capitals, these words have their ordinary English meanings. A statement can be normative without using a keyword.
+
+[[specification-item-identifiers]]
+==== Specification item identifiers
+
+~<<def-spec-item-identifier,+[def~spec-item-identifier~1]+>>~
+
+[[def-spec-item-identifier]]
+[.specitem,oft-sid="def~spec-item-identifier~1",oft-title="Specification item identifier",oft-tags="SpecGovernance"]
+--
+A _specification item identifier_ is an https://github.com/itsallcode/openfasttrace[OpenFastTrace] specification item ID of the form `+type~name~revision+`. In this form, `type` classifies the item (`def` for definition, `req` for requirement, `dsn` for design requirement, or `aou` for assumption of use), `name` identifies the item within that type, and `revision` is an integer version number.
+--
+
+~<<req-spec-item-identifier-link,+[req~spec-item-identifier-link~1]+>>~
+
+[[req-spec-item-identifier-link]]
+[.specitem,oft-sid="req~spec-item-identifier-link~1",oft-title="Specification authors should precede each traced specification item with a clickable identifier link",oft-tags="SpecGovernance"]
+--
+Specification authors *SHOULD* precede each traced specification item with a clickable <<def-spec-item-identifier,identifier>> link in the form `+[type~name~revision]+`.
+--
+
+NOTE: Adding these links across existing chapters is still in progress. When present (as shown directly above), the link provides a permalink to the item and displays its specification item identifier.
+
+~<<req-spec-item-revision-increment,+[req~spec-item-revision-increment~1]+>>~
+
+[[req-spec-item-revision-increment]]
+[.specitem,oft-sid="req~spec-item-revision-increment~1",oft-title="Specification authors increment a specification item's revision when its meaning changes",oft-tags="SpecGovernance"]
+--
+When a specification item's meaning changes, specification authors *MUST* increment the `revision` in its <<def-spec-item-identifier,specification item identifier>>.
+--
+
+[[notes-and-examples]]
+==== Notes and examples
+
+~<<def-spec-informative-callouts,+[def~spec-informative-callouts~1]+>>~
+
+[[def-spec-informative-callouts]]
+[.specitem,oft-sid="def~spec-informative-callouts~1",oft-title="Informative callout blocks",oft-tags="SpecGovernance"]
+--
+In this specification, _informative callout blocks_ are non-normative callouts: _notes_ highlight context or subtle implications of nearby rules, and _examples_ illustrate how rules apply in practice.
+--
+
+~<<req-spec-informative-no-requirements,+[req~spec-informative-no-requirements~1]+>>~
+
+[[req-spec-informative-no-requirements]]
+[.specitem,oft-sid="req~spec-informative-no-requirements~1",oft-title="Informative callout blocks add no requirements beyond normative text",oft-tags="SpecGovernance"]
+--
+<<def-spec-informative-callouts,Informative callout blocks>> *MUST NOT* add requirements beyond the normative specification text.
+--
+
+NOTE: A chapter can use a note to call out an edge case or link back to shared conventions such as <<normative-keywords,Normative keywords>>. Moving requirements out of notes in existing chapters is still in progress; until a chapter is revised, a requirement stated in one of its notes still applies.
+
+[#example-normative-keywords]
+.Example: Uppercase keywords and lowercase prose
+[TIP]
+====
+A chapter can use an example block like this one to show concrete cases.
+The statements below contrast BCP 14 keywords with ordinary prose:
+
+* *Mandatory requirement:* "A Language Library *MUST* be named according to the pattern `up-[LANGUAGE]`."
+* *Recommendation:* "Implementers of a Language Library *SHOULD* strive for 100% code coverage."
+* *Ordinary prose:* "New readers should start with The Basics." Lowercase "should" carries its ordinary English meaning, not BCP 14 force.
+====
 
 == How to get started?
 
-It is always best to start with xref:basics/README.adoc[_the basics_] to familiarize yourself with common terminology used with uProtocol. 
+Start with xref:basics/README.adoc[The Basics] and the xref:terms.adoc[glossary] to learn core uProtocol concepts and terminology.
 
-If you're a developer who would like to use uProtocol in your application or service, please refer to the appropriate language library's (ex. up-cpp, up-java, up-rust, etc..) `README.adoc`.
+To use uProtocol in an application or service, see the README of the appropriate Language Library (such as `up-cpp`, `up-java`, or `up-rust`).
 
-If you would like to contribute to uProtocol to develop a new language library or transport implementation, please checkout the xref:CONTRIBUTING.adoc[CONTRIBUTING.adoc].
+To contribute to the specification or build a new Language Library or transport implementation, see xref:CONTRIBUTING.adoc[CONTRIBUTING.adoc].
 
-== Tracing Requirements
+== Tracing requirements
 
-Implementers of the uProtocol specification are encouraged to use link:https://github.com/itsallcode/openfasttrace[OpenFastTrace] (OFT) for making sure that they actually cover all requirements from the specification that are relevant for the implemented component.
+~<<req-spec-oft-tracing,+[req~spec-oft-tracing~1]+>>~
 
-The link:https://github.com/eclipse-uprotocol/ci-cd[uProtocol CI/CD repository] contains a reusable GitHub Action workflow for link:https://github.com/eclipse-uprotocol/ci-cd/.github/workflows/trace-requirements.yaml[tracing requirements] which can be used for that purpose. The link:https://github.com/eclipse-uprotocol/up-rust[uProtocol Rust Language Library] also makes use of this workflow in its link:https://github.com/eclipse-uprotocol/up-rust/.github/workflows/nightly.yaml[nightly build] and can serve as a blueprint.
+[[req-spec-oft-tracing]]
+[.specitem,oft-sid="req~spec-oft-tracing~1",oft-title="Implementers should use OpenFastTrace to verify requirement coverage",oft-tags="SpecGovernance"]
+--
+Implementers of the uProtocol specification *SHOULD* use https://github.com/itsallcode/openfasttrace[OpenFastTrace] (OFT) to verify that a component covers all applicable requirements.
+--
 
-The uProtocol specification documents contain a lot of requirements that are defined as OFT specification items, which cover all aspects of uProtocol. In most cases, only of a subset of these requirements will be relevant/applicable for specific components. In order to make it easier for component developers to filter out these relevant requirements, the specification items that define more specific aspects of uProtocol have been _tagged_ with corresponding labels. When running OpenFastTrace to trace the requirements, these labels can be used to filter out the relevant specification items.
+~<<req-spec-oft-ci-workflow,+[req~spec-oft-ci-workflow~1]+>>~
 
+[[req-spec-oft-ci-workflow]]
+[.specitem,oft-sid="req~spec-oft-ci-workflow~1",oft-title="Implementers may use the uProtocol CI/CD workflow for tracing requirements",oft-tags="SpecGovernance"]
+--
+Implementers *MAY* use the reusable GitHub Actions workflow for https://github.com/eclipse-uprotocol/ci-cd/blob/main/.github/workflows/requirements-tracing.yaml[tracing requirements] in the https://github.com/eclipse-uprotocol/ci-cd[uProtocol CI/CD repository].
+--
+
+[#example-oft-ci-workflow]
+.Example: Tracing requirements in up-rust
+[TIP]
+====
+The https://github.com/eclipse-uprotocol/up-rust[uProtocol Rust Language Library] uses this reusable workflow in its https://github.com/eclipse-uprotocol/up-rust/blob/main/.github/workflows/nightly.yaml[nightly build].
+====
+
+~<<req-spec-item-tags,+[req~spec-item-tags~1]+>>~
+
+[[req-spec-item-tags]]
+[.specitem,oft-sid="req~spec-item-tags~1",oft-title="Specification authors should tag each specification item with applicable OpenFastTrace tags",oft-tags="SpecGovernance"]
+--
+Specification authors *SHOULD* tag each specification item with each applicable tag, such as those in <<spec-item-tags,the tag table below>>, so implementers can filter OpenFastTrace runs to the requirements relevant to their component.
+--
+
+[#spec-item-tags]
 .OpenFastTrace Specification Item Tags
-[cols="1,3"]
+[cols="1,3",options="header"]
 |===
 | Tag Value | Description
 
@@ -61,12 +162,23 @@ The uProtocol specification documents contain a lot of requirements that are def
 | `LanguageLibrary` | Requirements that need to be covered by xref:languages.adoc[uProtocol Language Libraries]
 | `ServiceConsumer` | Requirements that need to be covered by uEntities that invoke service operations via uProtocol
 | `ServiceProvider` | Requirements that need to be covered by uEntities that provide service operations to be invoked via uProtocol
+| `SpecGovernance` | Conventions for writing, reading, and tracing this specification. These items request no coverage evidence and are excluded when filtering by component tags (such as `_,LanguageLibrary`).
 | `TransportLayerImpl` | Requirements that need to be covered by all concrete implementations of xref:up-l1/README.adoc[uProtocol's Transport Layer API]
-| `TransportLayerImplPull` | Requirements that need to be covered by concrete implementations of xref:up-l1/README.adoc[uProtocol's Transport Layer API] supporting the the xref:up-l1/README.adoc#delivery-method[pull message delivery] method
-| `TransportLayerImplPush` | Requirements that need to be covered by concrete implementations of xref:up-l1/README.adoc[uProtocol's Transport Layer API] supporting the the xref:up-l1/README.adoc#delivery-method[push message delivery] method
+| `TransportLayerImplPull` | Requirements that need to be covered by concrete implementations of xref:up-l1/README.adoc[uProtocol's Transport Layer API] supporting the xref:up-l1/README.adoc#delivery-method[pull message delivery] method
+| `TransportLayerImplPush` | Requirements that need to be covered by concrete implementations of xref:up-l1/README.adoc[uProtocol's Transport Layer API] supporting the xref:up-l1/README.adoc#delivery-method[push message delivery] method
 
 |===
 
-=== Gherkin Feature Files
+NOTE: Chapters can also define service- or interface-specific tags (such as `LocalUriProvider` or `uSubscription`). Cross-cutting items can be left untagged, so component traces typically include `_` alongside their component tag (for example, `--wanted-tags _,LanguageLibrary`, where `_` includes untagged specification and evidence items).
 
-Along with the specification itself, this repository contains Gherkin Features and Scenarios, defined in files with a `.feature` suffix, which can be used with test frameworks like https://cucumber.io/[Cucumber] to assert compliance of implementations with the uProtocol specification. Not all parts of the specification are covered (yet), but we intend to add Scenario descriptions so that more and more of the requirements defined in the specification will be covered over time.
+=== Gherkin feature files
+
+~<<req-spec-gherkin-scenarios,+[req~spec-gherkin-scenarios~1]+>>~
+
+[[req-spec-gherkin-scenarios]]
+[.specitem,oft-sid="req~spec-gherkin-scenarios~1",oft-title="Implementers may run the repository's Gherkin feature files to test compliance",oft-tags="SpecGovernance"]
+--
+Implementers *MAY* run the Gherkin features and scenarios in this repository's `.feature` files with frameworks such as https://cucumber.io/[Cucumber] to test compliance with the uProtocol specification.
+--
+
+NOTE: These scenarios do not yet cover every part of the specification. Additional scenarios are added over time.
