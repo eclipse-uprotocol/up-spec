@@ -2,8 +2,6 @@
 :toc: preamble
 :sectnums:
 
-The key words "*MUST*", "*MUST NOT*", "*REQUIRED*", "*SHALL*", "*SHALL NOT*", "*SHOULD*", "*SHOULD NOT*", "*RECOMMENDED*", "*MAY*", and "*OPTIONAL*" in this document are to be interpreted as described in https://www.rfc-editor.org/info/bcp14[IETF BCP14 (RFC2119 & RFC8174)]
-
 ----
 SPDX-FileCopyrightText: 2023 Contributors to the Eclipse Foundation
 
@@ -13,30 +11,28 @@ information regarding copyright ownership.
 This program and the accompanying materials are made available under
 the terms of the Apache License Version 2.0 which is available at
 https://www.apache.org/licenses/LICENSE-2.0
- 
+
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: Apache-2.0
 ----
 
-== Overview
+[[uuid-overview]]
+uProtocol uses https://www.rfc-editor.org/rfc/rfc9562#name-uuid-version-7[RFC 9562 UUIDv7] to uniquely identify instances of xref:umessage.adoc[`UMessage`].
+Each UUID embeds a Unix millisecond timestamp that can be used to determine whether a message has already expired and should no longer be processed.
+For more on how UUIDs are used in uProtocol messages, see xref:uattributes.adoc[UAttributes].
 
-Universal Unique Identifiers (UUID) are used in uProtocol to uniquely identify instances of xref:umessage.adoc[`UMessage`]. The UUID includes a timestamp which can be used to determine if the message has already expired and therefore should not be processed anymore. For more explanation of the use cases for the uProtocol UUID, please refer to xref:uattributes.adoc[UAttributes Specifications].
-
-[.specitem,oft-sid="dsn~uuid-spec~1",oft-needs="impl,utest",oft-tags="LanguageLibrary"]
---
-The UUIDs contained in xref:uattributes.adoc[UAttributes] *MUST* be of type https://www.rfc-editor.org/rfc/rfc9562#name-uuid-version-7[UUIDv7] as defined by https://www.rfc-editor.org/rfc/rfc9562[RFC 9562].
---
-
-A uProtocol UUID may be represented in one of the following formats:
-
- * An instantiation of the <<Data Model>> in a supported programming language
- * or as a _hex-and-dash_ string defined in https://www.rfc-editor.org/rfc/rfc9562#name-uuid-format[RFC 9562]
-
+NOTE: In this chapter, the xref:../README.adoc#normative-keywords[normative keywords] have their https://www.rfc-editor.org/info/bcp14[IETF BCP 14] meanings when, and only when, they appear in all capitals.
 
 [#data-model-definition]
-== Data Model
+== Data model
 
-The diagram below shows a UUID and its properties using UML2 notation.
+~<<def-uuid,+[def~uuid~1]+>>~
+
+[[def-uuid]]
+[.specitem,oft-sid="def~uuid~1",oft-title="UUID and its halves",oft-tags="LanguageLibrary"]
+--
+A _UUID_ is a 128-bit identifier as in https://www.rfc-editor.org/rfc/rfc9562#section-4[RFC 9562], whose bits are numbered 0 to 127 starting from the most significant and which has two logical unsigned 64-bit halves: `msb` holds bits 0 to 63 and `lsb` holds bits 64 to 127.
+--
 
 .UUID Data Model
 [#uuid-data-model]
@@ -51,20 +47,467 @@ class UUID {
 }
 ----
 
-Each xref:../languages.adoc[uProtocol Language Library]
+~<<def-uuid-valid,+[def~uuid-valid~1]+>>~
 
-[.specitem,oft-sid="req~uuid-type~1",oft-needs="impl,utest",oft-tags="LanguageLibrary"]
+[[def-uuid-valid]]
+[.specitem,oft-sid="def~uuid-valid~1",oft-title="Valid uProtocol UUID",oft-tags="LanguageLibrary"]
 --
-* *MUST* implement the <<uuid-data-model>> using the language specific type system.
---
-
-[.specitem,oft-sid="req~uuid-proto~1",oft-needs="impl,utest",oft-tags="LanguageLibrary"]
---
-* *MUST* support writing and reading of an instance of the <<uuid-data-model>> to/from a protobuf as defined in link:../up-core-api/uprotocol/v1/uuid.proto[uuid.proto].
+A _valid uProtocol UUID_ is a <<def-uuid,UUID>> whose version field, bits 48 to 51, holds `0b0111` (7) and whose variant field, bits 64 and 65, holds `0b10`, which are the version and variant of a https://www.rfc-editor.org/rfc/rfc9562#name-uuid-version-7[UUIDv7] as defined by RFC 9562 Section 5.7.
 --
 
-[.specitem,oft-sid="req~uuid-hex-and-dash~1",oft-needs="impl,utest",oft-tags="LanguageLibrary"]
+~<<dsn-uuid-uattributes-v7,+[dsn~uuid-uattributes-v7~1]+>>~
+
+[[dsn-uuid-uattributes-v7]]
+[.specitem,oft-sid="dsn~uuid-uattributes-v7~1",oft-title="Library uses only valid uProtocol UUIDs in UAttributes it builds for outgoing messages",oft-needs="impl,utest",oft-tags="LanguageLibrary"]
 --
-* *MUST* support writing and reading of an instance of the <<uuid-data-model>> to/from its _hex-and-dash_ string representation as defined in https://www.rfc-editor.org/rfc/rfc9562#name-uuid-format[RFC 9562].
+A xref:../languages.adoc#def-up-language-library[Language Library] *MUST* ensure that every UUID in the xref:uattributes.adoc[UAttributes] it builds for an outgoing message is a <<def-uuid-valid,valid uProtocol UUID>>.
 --
 
+NOTE: Examples include a caller-supplied message `id` and a request's `id` copied into an RPC response's `requestId`.
+
+~<<req-uuid-lossless-representation,+[req~uuid-lossless-representation~1]+>>~
+
+[[req-uuid-lossless-representation]]
+[.specitem,oft-sid="req~uuid-lossless-representation~1",oft-title="UUID representation preserves all 128 bits",oft-needs="impl,utest",oft-tags="LanguageLibrary"]
+--
+A Language Library *MUST* represent all 128 bits of a UUID without loss, regardless of the storage type it uses.
+--
+
+~<<req-uuid-type,+[req~uuid-type~2]+>>~
+
+[[req-uuid-type]]
+[.specitem,oft-sid="req~uuid-type~2",oft-title="Library may provide a dedicated UUID type",oft-tags="LanguageLibrary"]
+--
+A Language Library *MAY* provide a dedicated `UUID` type whose values each hold one UUID.
+--
+
+~<<req-uuid-type-halves,+[req~uuid-type-halves~1]+>>~
+
+[[req-uuid-type-halves]]
+[.specitem,oft-sid="req~uuid-type-halves~1",oft-title="A dedicated UUID type exposes the exact bits of msb and lsb",oft-needs="dsn",oft-tags="LanguageLibrary"]
+--
+If a Language Library provides a dedicated `UUID` type, the library *MUST* expose the exact 64 bits of both `msb` and `lsb` for every value of that type.
+--
+
+[#example-uuid-bit-layout]
+.Example: Bit layout of a valid uProtocol UUID
+[TIP]
+====
+----
+msb = 0x 0190f0a41b2c 7 d3e
+         ^^^^^^^^^^^^ ^ ^^^
+         |            | rand_a, bits 52..63
+         |            version 0b0111, bits 48..51
+         unix_ts_ms, bits 0..47
+
+lsb = 0x 8 f40123456789abc
+         ^
+         0b1000: variant 0b10 in bits 64..65,
+                 then the first 2 bits of rand_b
+
+unix_ts_ms = 0x0190f0a41b2c = 1722024205100 ms
+           = 2024-07-26T20:03:25.100Z
+----
+
+With unsigned 64-bit halves, `(msb >> 12) & 0xf` is `7` and `(lsb >> 62) & 0x3` is `0b10`.
+====
+
+[[uuid-generation]]
+== Generation
+
+~<<def-uuid-generation,+[def~uuid-generation~1]+>>~
+
+[[def-uuid-generation]]
+[.specitem,oft-sid="def~uuid-generation~1",oft-title="UUID generation and issue",oft-tags="LanguageLibrary"]
+--
+_UUID generation_ is a xref:../languages.adoc#def-up-language-library[Language Library]'s attempt to create a new <<def-uuid,UUID>> for xref:uattributes.adoc[UAttributes]. The library _issues_ that UUID when the attempt succeeds.
+--
+
+~<<dsn-uuid-spec,+[dsn~uuid-spec~2]+>>~
+
+[[dsn-uuid-spec]]
+[.specitem,oft-sid="dsn~uuid-spec~2",oft-title="Library issues only RFC 9562 UUIDv7 values for UAttributes",oft-needs="impl,utest",oft-tags="LanguageLibrary"]
+--
+A Language Library *MUST* make each UUID that it <<def-uuid-generation,issues>> a <<def-uuid-valid,valid uProtocol UUID>>, laid out as a UUIDv7 of https://www.rfc-editor.org/rfc/rfc9562#name-uuid-version-7[RFC 9562 Section 5.7].
+--
+
+~<<dsn-uuid-unix-ms,+[dsn~uuid-unix-ms~1]+>>~
+
+[[dsn-uuid-unix-ms]]
+[.specitem,oft-sid="dsn~uuid-unix-ms~1",oft-title="An issued UUID carries an in-range Unix millisecond timestamp",oft-needs="impl,utest",oft-tags="LanguageLibrary"]
+--
+A Language Library *MUST* set the `unix_ts_ms` field, bits 0 to 47, of each UUID that it <<def-uuid-generation,issues>> to a Unix timestamp in whole milliseconds in the range 0 to `2^48 - 1` inclusive, as https://www.rfc-editor.org/rfc/rfc9562#name-uuid-version-7[RFC 9562 Section 5.7] defines that field.
+--
+
+~<<dsn-uuid-unix-ms-out-of-range,+[dsn~uuid-unix-ms-out-of-range~1]+>>~
+
+[[dsn-uuid-unix-ms-out-of-range]]
+[.specitem,oft-sid="dsn~uuid-unix-ms-out-of-range~1",oft-title="Library issues no UUID for an out-of-range clock reading or calculated timestamp",oft-needs="impl,utest",oft-tags="LanguageLibrary"]
+--
+A Language Library *MUST NOT* <<def-uuid-generation,issue>> a UUID when the clock reading or calculated timestamp is below 0 ms or at least `2^48` ms.
+--
+
+NOTE: This rule prohibits issuing a wrapped or truncated UUID for an out-of-range timestamp without prescribing how a Language Library reports that condition, so either a xref:../languages.adoc#def-up-language-recoverable-error[recoverable error] or an xref:../languages.adoc#def-up-language-unrecoverable-error[unrecoverable error] is permitted provided no UUID is issued.
+
+[[uuid-monotonicity]]
+=== Monotonicity
+
+An _ordering scope_ is a set of <<def-uuid-generation,UUID generation>> calls whose issued UUIDs a Language Library orders against each other.
+
+~<<req-uuid-monotonic,+[req~uuid-monotonic~1]+>>~
+
+[[req-uuid-monotonic]]
+[.specitem,oft-sid="req~uuid-monotonic~1",oft-title="Issued UUIDs should strictly increase within each ordering scope",oft-needs="dsn,uman",oft-tags="LanguageLibrary"]
+--
+Within each ordering scope, a Language Library *SHOULD* ensure that the UUIDs it <<def-uuid-generation,issues>> strictly increase as unsigned 128-bit integers in assignment order, where any call that finishes before another starts is ordered first.
+--
+
+~<<dsn-uuid-same-ms-monotonic-method,+[dsn~uuid-same-ms-monotonic-method~1]+>>~
+
+[[dsn-uuid-same-ms-monotonic-method]]
+[.specitem,oft-sid="dsn~uuid-same-ms-monotonic-method~1",oft-title="Library may use a monotonic counter or sub-millisecond precision for same-millisecond UUIDs",oft-tags="LanguageLibrary"]
+--
+To keep UUIDs <<def-uuid-generation,issued>> within the same millisecond strictly increasing, a Language Library *MAY* use a monotonic counter or sub-millisecond timestamp precision as described in https://www.rfc-editor.org/rfc/rfc9562#section-6.2[RFC 9562 Section 6.2].
+--
+
+~<<req-uuid-monotonic-scope-doc,+[req~uuid-monotonic-scope-doc~1]+>>~
+
+[[req-uuid-monotonic-scope-doc]]
+[.specitem,oft-sid="req~uuid-monotonic-scope-doc~1",oft-title="Library with monotonic UUID generation should document its ordering scope",oft-needs="uman",oft-tags="LanguageLibrary"]
+--
+A Language Library that provides <<req-uuid-monotonic,monotonic UUID generation>> *SHOULD* document which calls share an ordering scope.
+--
+
+~<<req-uuid-monotonic-concurrency-doc,+[req~uuid-monotonic-concurrency-doc~1]+>>~
+
+[[req-uuid-monotonic-concurrency-doc]]
+[.specitem,oft-sid="req~uuid-monotonic-concurrency-doc~1",oft-title="Library with monotonic UUID generation should document concurrent call ordering",oft-needs="uman",oft-tags="LanguageLibrary"]
+--
+A Language Library that provides <<req-uuid-monotonic,monotonic UUID generation>> *SHOULD* document how overlapping concurrent calls are ordered within an ordering scope.
+--
+
+[[uuid-representations]]
+== Representations
+
+[[uuid-standalone-scope]]
+This section covers operations that callers use to read or write one UUID. For UUIDs in a message, see xref:uattributes.adoc[UAttributes].
+
+[[uuid-failure-contract]]
+Failed UUID reads and writes are governed by the xref:../languages.adoc#language-error-reporting[Error reporting] rules.
+
+The table below summarizes the representations defined in this section.
+
+.Supported representations
+[#tbl-uuid-supported-representations,cols="3,2,2",options="header"]
+|===
+| Representation | Read | Write
+
+| RFC 9562 hex-and-dash string
+| Mixed case accepted
+| Lowercase
+
+| Protocol Buffers (`uprotocol.v1.UUID`)
+| Protocol Buffers wire bytes
+| Protocol Buffers wire bytes
+|===
+
+~<<def-uuid-hex-and-dash,+[def~uuid-hex-and-dash~1]+>>~
+
+[[def-uuid-hex-and-dash]]
+[.specitem,oft-sid="def~uuid-hex-and-dash~1",oft-title="Hex-and-dash string",oft-tags="LanguageLibrary"]
+--
+A _hex-and-dash string_ consists of exactly 36 characters, as defined in https://www.rfc-editor.org/rfc/rfc9562#section-4[RFC 9562 Section 4], representing the 128 bits of a <<def-uuid,UUID>> as 32 hex digits (`0` to `9`, `a` to `f`, or `A` to `F`), most significant first. The digits appear in groups of 8, 4, 4, 4, and 12, separated by `-` at zero-based indexes 8, 13, 18, and 23, with no other characters. Its _canonical_ form uses lowercase letters only.
+--
+
+[#example-uuid-hex-and-dash]
+.Example: Hex-and-dash string
+[TIP]
+====
+----
+0190f0a4-1b2c-7d3e-8f40-123456789abc
+        ^    ^    ^    ^
+        8    13   18   23
+----
+
+The first 16 hex digits are `msb = 0x0190f0a41b2c7d3e` and the last 16 are `lsb = 0x8f40123456789abc`. The 13th hex digit (index 14) is the version and the 17th (index 19) starts with the variant bits, so in a valid uProtocol UUID the 13th digit is `7` and the 17th is `8`, `9`, `a`, or `b`, or `A` or `B` in uppercase.
+
+The string `0190F0A4-1B2C-7D3E-8F40-123456789ABC` carries the same bits, since letter case carries none, and the canonical form is the lowercase one above.
+====
+
+~<<def-uuid-binary-format,+[def~uuid-binary-format~1]+>>~
+
+[[def-uuid-binary-format]]
+[.specitem,oft-sid="def~uuid-binary-format~1",oft-title="Binary UUID format",oft-tags="LanguageLibrary"]
+--
+A _binary UUID format_ defines, for a given decoder, a mapping from each byte sequence that decodes in full to exactly one <<def-uuid,UUID>>. That sequence is an _encoding_ of the UUID, and any sequence that fails to decode in full is _malformed_ in that format. Each <<def-uuid-valid,valid uProtocol UUID>> has at least one encoding.
+--
+
+~<<def-uuid-protobuf-binary,+[def~uuid-protobuf-binary~1]+>>~
+
+[[def-uuid-protobuf-binary]]
+[.specitem,oft-sid="def~uuid-protobuf-binary~1",oft-title="Protocol Buffers UUID encoding",oft-tags="LanguageLibrary"]
+--
+The _Protocol Buffers UUID encoding_ is the <<def-uuid-binary-format,binary UUID format>> defined by standard https://protobuf.dev/programming-guides/encoding/[Protocol Buffers binary decoding] of the entire input as the `uprotocol.v1.UUID` message in link:../up-core-api/uprotocol/v1/uuid.proto[uuid.proto]. Its `fixed64` fields `msb` (1) and `lsb` (2) hold the matching halves of a <<def-uuid,UUID>>, with any absent field defaulting to `0`.
+--
+
+[#example-uuid-protobuf-order]
+.Example: Two field orders for one UUID
+[TIP]
+====
+The two records below together encode the UUID in <<example-uuid-hex-and-dash,the hex-and-dash example>> in either order. Tag `0x09` is field 1 (`msb`) and tag `0x11` is field 2 (`lsb`), each with wire type `1` and followed by eight bytes, least significant first.
+
+----
+09 3e 7d 2c 1b a4 f0 90 01    msb
+11 bc 9a 78 56 34 12 40 8f    lsb
+----
+
+Protocol Buffers encodings are https://protobuf.dev/programming-guides/serialization-not-canonical/[not canonical], so compare the decoded `msb` and `lsb` halves, not raw bytes. See <<example-uuid-binary-encodings,the binary-encodings example>> for repeated fields, unknown fields, truncated input, and empty input.
+====
+
+[[uuid-reading]]
+=== Reading
+
+~<<def-uuid-read,+[def~uuid-read~1]+>>~
+
+[[def-uuid-read]]
+[.specitem,oft-sid="def~uuid-read~1",oft-title="UUID read",oft-tags="LanguageLibrary"]
+--
+A _UUID read_ is an operation of a xref:../languages.adoc#def-up-language-library[Language Library] that attempts to obtain one <<def-uuid,UUID>> for a caller from text or bytes. The input is interpreted either as a <<def-uuid-hex-and-dash,hex-and-dash string>> or in a <<def-uuid-binary-format,binary UUID format>> that a uProtocol specification requires or permits that library to read.
+--
+
+[[uuid-read-availability]]
+==== Availability
+
+~<<req-uuid-hex-and-dash-read,+[req~uuid-hex-and-dash-read~1]+>>~
+
+[[req-uuid-hex-and-dash-read]]
+[.specitem,oft-sid="req~uuid-hex-and-dash-read~1",oft-title="Library provides a UUID read from a hex-and-dash string",oft-needs="impl,utest",oft-tags="LanguageLibrary"]
+--
+A Language Library *MUST* provide a <<def-uuid-read,UUID read>> from a <<def-uuid-hex-and-dash,hex-and-dash string>>.
+--
+
+~<<req-uuid-protobuf-read,+[req~uuid-protobuf-read~1]+>>~
+
+[[req-uuid-protobuf-read]]
+[.specitem,oft-sid="req~uuid-protobuf-read~1",oft-title="Library provides a UUID read from Protocol Buffers UUID bytes",oft-needs="impl,utest",oft-tags="LanguageLibrary"]
+--
+A Language Library *MUST* provide a <<def-uuid-read,UUID read>> from bytes in the <<def-uuid-protobuf-binary,Protocol Buffers UUID encoding>>.
+--
+
+[[uuid-read-hex-and-dash]]
+==== Hex-and-dash string
+
+~<<dsn-uuid-hex-and-dash-read,+[dsn~uuid-hex-and-dash-read~1]+>>~
+
+[[dsn-uuid-hex-and-dash-read]]
+[.specitem,oft-sid="dsn~uuid-hex-and-dash-read~1",oft-title="A UUID read from a hex-and-dash string preserves a valid UUID's 128 bits",oft-needs="impl,utest",oft-tags="LanguageLibrary"]
+--
+On a <<def-uuid-read,UUID read>> from a <<def-uuid-hex-and-dash,hex-and-dash string>> that carries a <<def-uuid-valid,valid uProtocol UUID>>, regardless of letter case, the Language Library *MUST* return that UUID with all 128 bits intact.
+--
+
+~<<dsn-uuid-hex-and-dash-read-malformed,+[dsn~uuid-hex-and-dash-read-malformed~1]+>>~
+
+[[dsn-uuid-hex-and-dash-read-malformed]]
+[.specitem,oft-sid="dsn~uuid-hex-and-dash-read-malformed~1",oft-title="A UUID read from text fails on malformed input",oft-needs="impl,utest",oft-tags="LanguageLibrary"]
+--
+If the entire input to a <<def-uuid-read,UUID read>> from text is not a <<def-uuid-hex-and-dash,hex-and-dash string>>, the Language Library *MUST* make the read xref:../languages.adoc#def-up-language-operation-error[fail].
+--
+
+~<<dsn-uuid-hex-and-dash-read-invalid,+[dsn~uuid-hex-and-dash-read-invalid~1]+>>~
+
+[[dsn-uuid-hex-and-dash-read-invalid]]
+[.specitem,oft-sid="dsn~uuid-hex-and-dash-read-invalid~1",oft-title="A UUID read from a hex-and-dash string fails on an invalid UUID",oft-needs="impl,utest",oft-tags="LanguageLibrary"]
+--
+If a <<def-uuid-hex-and-dash,hex-and-dash string>> supplied to a <<def-uuid-read,UUID read>> carries a UUID that is not a <<def-uuid-valid,valid uProtocol UUID>>, the Language Library *MUST* make the read xref:../languages.adoc#def-up-language-operation-error[fail].
+--
+
+[[uuid-read-binary-formats]]
+==== Binary formats
+
+~<<dsn-uuid-binary-read,+[dsn~uuid-binary-read~1]+>>~
+
+[[dsn-uuid-binary-read]]
+[.specitem,oft-sid="dsn~uuid-binary-read~1",oft-title="A UUID read from bytes preserves a valid UUID's 128 bits",oft-needs="impl,utest",oft-tags="LanguageLibrary"]
+--
+On a <<def-uuid-read,UUID read>> from bytes that encode a <<def-uuid-valid,valid uProtocol UUID>> in the selected <<def-uuid-binary-format,binary UUID format>>, the Language Library *MUST* return that UUID with all 128 bits intact.
+--
+
+~<<dsn-uuid-binary-read-malformed,+[dsn~uuid-binary-read-malformed~1]+>>~
+
+[[dsn-uuid-binary-read-malformed]]
+[.specitem,oft-sid="dsn~uuid-binary-read-malformed~1",oft-title="A UUID read from bytes fails on malformed input",oft-needs="impl,utest",oft-tags="LanguageLibrary"]
+--
+If the entire input cannot be decoded in the <<def-uuid-binary-format,binary UUID format>> selected for a <<def-uuid-read,UUID read>>, the Language Library *MUST* make the read xref:../languages.adoc#def-up-language-operation-error[fail].
+--
+
+~<<dsn-uuid-binary-read-invalid,+[dsn~uuid-binary-read-invalid~1]+>>~
+
+[[dsn-uuid-binary-read-invalid]]
+[.specitem,oft-sid="dsn~uuid-binary-read-invalid~1",oft-title="A UUID read from bytes fails on an invalid UUID",oft-needs="impl,utest",oft-tags="LanguageLibrary"]
+--
+If the bytes supplied to a <<def-uuid-read,UUID read>> decode to a UUID that is not a <<def-uuid-valid,valid uProtocol UUID>>, the Language Library *MUST* make the read xref:../languages.adoc#def-up-language-operation-error[fail].
+--
+
+[[uuid-writing]]
+=== Writing
+
+~<<def-uuid-write,+[def~uuid-write~1]+>>~
+
+[[def-uuid-write]]
+[.specitem,oft-sid="def~uuid-write~1",oft-title="UUID write",oft-tags="LanguageLibrary"]
+--
+A _UUID write_ is an operation of a xref:../languages.adoc#def-up-language-library[Language Library] that attempts to convert one <<def-uuid,UUID>> for a caller to text or bytes. The output is either a <<def-uuid-hex-and-dash,hex-and-dash string>> or bytes in a <<def-uuid-binary-format,binary UUID format>> that a uProtocol specification requires or permits that library to write.
+--
+
+[[uuid-write-availability]]
+==== Availability
+
+~<<req-uuid-hex-and-dash-write,+[req~uuid-hex-and-dash-write~1]+>>~
+
+[[req-uuid-hex-and-dash-write]]
+[.specitem,oft-sid="req~uuid-hex-and-dash-write~1",oft-title="Library provides a UUID write to a hex-and-dash string",oft-needs="impl,utest",oft-tags="LanguageLibrary"]
+--
+A Language Library *MUST* provide a <<def-uuid-write,UUID write>> to a <<def-uuid-hex-and-dash,hex-and-dash string>>.
+--
+
+~<<req-uuid-protobuf-write,+[req~uuid-protobuf-write~1]+>>~
+
+[[req-uuid-protobuf-write]]
+[.specitem,oft-sid="req~uuid-protobuf-write~1",oft-title="Library provides a UUID write to Protocol Buffers UUID bytes",oft-needs="impl,utest",oft-tags="LanguageLibrary"]
+--
+A Language Library *MUST* provide a <<def-uuid-write,UUID write>> to bytes in the <<def-uuid-protobuf-binary,Protocol Buffers UUID encoding>>.
+--
+
+[[uuid-write-hex-and-dash]]
+==== Hex-and-dash string
+
+~<<dsn-uuid-hex-and-dash-write,+[dsn~uuid-hex-and-dash-write~1]+>>~
+
+[[dsn-uuid-hex-and-dash-write]]
+[.specitem,oft-sid="dsn~uuid-hex-and-dash-write~1",oft-title="A UUID write to a hex-and-dash string produces canonical form for valid UUIDs",oft-needs="impl,utest",oft-tags="LanguageLibrary"]
+--
+On a <<def-uuid-write,UUID write>> of a <<def-uuid-valid,valid uProtocol UUID>> to a <<def-uuid-hex-and-dash,hex-and-dash string>>, the Language Library *MUST* produce the canonical form of that UUID's string.
+--
+
+~<<dsn-uuid-hex-and-dash-write-invalid,+[dsn~uuid-hex-and-dash-write-invalid~1]+>>~
+
+[[dsn-uuid-hex-and-dash-write-invalid]]
+[.specitem,oft-sid="dsn~uuid-hex-and-dash-write-invalid~1",oft-title="A UUID write to a hex-and-dash string excludes or rejects invalid UUIDs",oft-needs="impl,utest",oft-tags="LanguageLibrary"]
+--
+For a <<def-uuid-write,UUID write>> to a <<def-uuid-hex-and-dash,hex-and-dash string>>, a Language Library *MUST* prevent writing any UUID that is not a <<def-uuid-valid,valid uProtocol UUID>>, either by excluding it from the write input type or by making the write xref:../languages.adoc#def-up-language-operation-error[fail] whenever the input representation can hold it.
+--
+
+[[uuid-write-binary-formats]]
+==== Binary formats
+
+~<<dsn-uuid-binary-write,+[dsn~uuid-binary-write~1]+>>~
+
+[[dsn-uuid-binary-write]]
+[.specitem,oft-sid="dsn~uuid-binary-write~1",oft-title="A UUID write to bytes encodes a valid UUID in the requested format",oft-needs="impl,utest",oft-tags="LanguageLibrary"]
+--
+On a <<def-uuid-write,UUID write>> of a <<def-uuid-valid,valid uProtocol UUID>> to bytes, the Language Library *MUST* produce an encoding of that UUID in the <<def-uuid-binary-format,binary UUID format>> requested for the write.
+--
+
+~<<dsn-uuid-binary-write-invalid,+[dsn~uuid-binary-write-invalid~1]+>>~
+
+[[dsn-uuid-binary-write-invalid]]
+[.specitem,oft-sid="dsn~uuid-binary-write-invalid~1",oft-title="A UUID write to bytes excludes or rejects invalid UUIDs",oft-needs="impl,utest",oft-tags="LanguageLibrary"]
+--
+For a <<def-uuid-write,UUID write>> to bytes in a <<def-uuid-binary-format,binary UUID format>>, a Language Library *MUST* prevent writing any UUID that is not a <<def-uuid-valid,valid uProtocol UUID>>, either by excluding it from the write input type or by making the write xref:../languages.adoc#def-up-language-operation-error[fail] whenever the input representation can hold it.
+--
+
+[[uuid-examples]]
+== Examples
+
+[#example-uuid-wrong-version]
+.Example: Wrong version
+[TIP]
+====
+----
+0190f0a4-1b2c-4d3e-8f40-123456789abc
+              ^
+              4 = 0b0100, not 0b0111
+
+msb = 0x0190f0a41b2c4d3e
+lsb = 0x8f40123456789abc
+bits 48..51 = 0b0100; bits 64..65 = 0b10
+----
+
+Only the version differs from <<example-uuid-hex-and-dash,the hex-and-dash example>>. Every UUID read of this UUID fails, in each representation. Every UUID write whose input representation can hold it fails on it. UUID generation never issues it.
+====
+
+[#example-uuid-wrong-variant]
+.Example: Wrong variant
+[TIP]
+====
+----
+0190f0a4-1b2c-7d3e-4f40-123456789abc
+                   ^
+                   4 = 0b0100: variant bits 0b01, not 0b10
+
+msb = 0x0190f0a41b2c7d3e
+lsb = 0x4f40123456789abc
+bits 48..51 = 0b0111; bits 64..65 = 0b01
+----
+
+Only the variant differs from <<example-uuid-hex-and-dash,the hex-and-dash example>>, and the outcomes match <<example-uuid-wrong-version,the wrong-version example>>.
+====
+
+[#example-uuid-malformed-strings]
+.Example: Malformed strings
+[TIP]
+====
+----
+{0190f0a4-1b2c-7d3e-8f40-123456789abc}         braces
+0190f0a41b2c7d3e8f40123456789abc               no hyphens
+0190f0a4-1b2c7-d3e-8f40-123456789abc           misplaced hyphen
+ 0190f0a4-1b2c-7d3e-8f40-123456789abc          leading space
+0190f0a4-1b2c-7d3e-8f40-123456789ab            35 characters
+0190f0a4-1b2c-7d3e-8f40-123456789abg           g is not a hex digit
+urn:uuid:0190f0a4-1b2c-7d3e-8f40-123456789abc  URN prefix
+----
+
+A UUID read from text fails on every input above because the entire input is not a hex-and-dash string, even where it contains the bits of <<example-uuid-hex-and-dash,the hex-and-dash example>>.
+====
+
+[#example-uuid-binary-encodings]
+.Example: Protocol Buffers binary encodings
+[TIP]
+====
+----
+baseline:
+  09 3e 7d 2c 1b a4 f0 90 01  11 bc 9a 78 56 34 12 40 8f
+                                            -> valid
+fields reversed:
+  11 bc 9a 78 56 34 12 40 8f  09 3e 7d 2c 1b a4 f0 90 01
+                                            -> valid: same halves
+unknown field 3 appended:
+  09 3e 7d 2c 1b a4 f0 90 01  11 bc 9a 78 56 34 12 40 8f  18 01
+                                            -> valid: same halves
+field 1 with wire type 0 appended:
+  09 3e 7d 2c 1b a4 f0 90 01  11 bc 9a 78 56 34 12 40 8f  08 01
+                                            -> same UUID or decode failure
+msb repeated, version-4 msb first:
+  09 3e 4d 2c 1b a4 f0 90 01  09 3e 7d 2c 1b a4 f0 90 01
+  11 bc 9a 78 56 34 12 40 8f                -> last msb wins: valid
+last byte of baseline dropped (17 bytes)    -> fails to decode
+empty (0 bytes)                             -> Nil UUID: not valid
+----
+
+The baseline, reversed fields, appended field 3, and repeated `msb` all give the UUID in <<example-uuid-bit-layout,the bit-layout example>>. The https://protobuf.dev/programming-guides/encoding/#last-one-wins[last `msb` wins], so reversing the two `msb` records gives version 4 and the read fails. The appended `08 01` uses wire type `0` for field 1 instead of `1`. A decoder that skips that record gives the same UUID. If the decoder rejects it, the read fails. Truncated input fails to decode. Empty input decodes to the Nil UUID, so the read fails.
+====
+
+[#example-uuid-generation-trace]
+.Example: Monotonic UUID generation trace
+[TIP]
+====
+----
+attempt  clock reading  unix_ts_ms  rand_a
+-------  -------------  ----------  ------------------
+1        100 ms         100         counter c
+2        100 ms         100         counter c + 1
+3        101 ms         101         counter restarts
+----
+
+This trace uses a fixed-length dedicated counter in `rand_a` (a <<dsn-uuid-same-ms-monotonic-method,same-millisecond method>> from RFC 9562 Section 6.2) to follow the <<req-uuid-monotonic,monotonicity recommendation>>. Because attempt 2 shares a millisecond with attempt 1, the library advances the counter. Attempt 3 is greater through `unix_ts_ms` alone.
+====
