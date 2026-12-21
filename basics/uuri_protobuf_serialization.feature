@@ -17,8 +17,6 @@ Feature: Efficient binary encoding of endpoint identifiers (UUri)
     Developers using a uProtocol language library should be able to get the binary
     encoding of a UUri instance as specified by the UUri proto3 definition file.
 
-    [utest->req~uri-data-model-proto~1]
-
     The byte sequences representing the Protocol Buffer encodings have been created
     using https://www.protobufpal.com/ based on the UUri proto3 definition from the
     uProtocol specification.
@@ -26,6 +24,8 @@ Feature: Efficient binary encoding of endpoint identifiers (UUri)
     Note that comparing the serialized Protobuf to the byte sequence is not feasible
     due to the fact that Proto serialization is not intended/designed to be canonical,
     as outlined here: https://protobuf.dev/programming-guides/serialization-not-canonical/
+
+    # [utest->req~uri-data-model-proto~1]
 
     Given a UUri having authority <authority_name>
     And having entity type <type_id>

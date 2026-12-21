@@ -17,7 +17,7 @@ Feature: Matching endpoint identifiers (UUri) against patterns
     Developers using a uProtocol language library should be able to verify that a specific
     endpoint identifier matches a given pattern as specified by the UUri specification.
 
-   [utest->dsn~uri-pattern-matching~3]
+    # [utest->dsn~uri-pattern-matching~3]
 
     Given a URI string <uri>
     When deserializing the URI to a UUri
@@ -50,7 +50,7 @@ Feature: Matching endpoint identifiers (UUri) against patterns
     Developers using a uProtocol language library should be able to verify that a specific
     endpoint identifier does not match a given pattern as specified by the UUri specification.
 
-    [utest->dsn~uri-pattern-matching~3]
+    # [utest->dsn~uri-pattern-matching~3]
 
     Given a URI string <uri>
     When deserializing the URI to a UUri
