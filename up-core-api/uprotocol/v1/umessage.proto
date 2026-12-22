@@ -11,7 +11,7 @@
  * SPDX-FileType: SOURCE
  * SPDX-License-Identifier: Apache-2.0
  */
-syntax = "proto3";
+edition = "2026";
 
 package uprotocol.v1;
 
@@ -19,7 +19,7 @@ import "uprotocol/v1/uattributes.proto";
 
 option java_package = "org.eclipse.uprotocol.v1";
 option java_outer_classname = "UMessageProto";
-option java_multiple_files = true;
+option features.default_symbol_visibility = EXPORT_TOP_LEVEL;
 
 // UMessage is the top-level message type for the uProtocol.
 // It contains a header (UAttributes), and payload and is a way of representing a
@@ -31,5 +31,5 @@ message UMessage {
 
     // Message payload. Presence is independent of length, so an explicitly set
     // zero-length byte sequence is a present payload.
-    optional bytes payload = 2;
+    bytes payload = 2;
 }

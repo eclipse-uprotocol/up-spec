@@ -11,7 +11,7 @@
  * SPDX-FileType: SOURCE
  * SPDX-License-Identifier: Apache-2.0
  */
-syntax = "proto3";
+edition = "2026";
 
 package uprotocol.v1;
 
@@ -21,7 +21,7 @@ import "uprotocol/v1/ucode.proto";
 
 option java_package = "org.eclipse.uprotocol.v1";
 option java_outer_classname = "UAttributesProto";
-option java_multiple_files = true;
+option features.default_symbol_visibility = EXPORT_TOP_LEVEL;
 
 // Metadata describing a particular message's purpose, content and processing requirements.
 // Each type of message is described by a set of mandatory and optional attributes.
@@ -39,34 +39,34 @@ message UAttributes {
     UUri sink = 4;
 
     // The QoS level that this message should be processed/delivered with.
-    UPriority priority = 5;
+    UPriority priority = 5 [default = UPRIORITY_CS1];
 
     // The amount of time (in milliseconds) after which this message MUST NOT be delivered/processed anymore.
-    uint32 ttl = 6;
+    uint32 ttl = 6 [default = 0];
 
     // The service consumer's permission level.
     // Declared as optional because only RPC Request messages may carry it.
-    optional uint32 permission_level = 7;
+    uint32 permission_level = 7;
 
     // A code indicating an error that has occurred during a remote procedure call.
     // This is mandatory for RPC Response messages only.
-    optional UCode commstatus = 8;
+    UCode commstatus = 8;
 
     // The identifier that a service consumer can use to correlate an RPC Response message with its RPC Request.
     // This is mandatory for RPC Request messages only.
-    optional UUID reqid = 9;
+    UUID reqid = 9;
 
     // The service consumer's access token.
     // Declared as optional because only RPC Request messages may carry it.
-    optional string token = 10;
+    string token = 10;
 
     // A tracing identifier to use for correlating messages across the system.
     // Intended to be compatible with https://github.com/cloudevents/spec/blob/main/cloudevents/extensions/distributed-tracing.md
-    optional string traceparent = 11;
+    string traceparent = 11;
 
     // The payload encoding identifier. See the uProtocol payload-encoding registry:
     // https://github.com/eclipse-uprotocol/up-spec/blob/main/basics/payload_encoding_registry.adoc
-    optional uint32 payload_encoding_id = 12;
+    uint32 payload_encoding_id = 12;
 }
 
 
