@@ -16,10 +16,6 @@ SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: Apache-2.0
 ----
 
-This chapter defines a uProtocol Language Library and the requirements that apply to every Language Library.
-
-NOTE: In this chapter, the xref:README.adoc#normative-keywords[normative keywords] have their https://www.rfc-editor.org/info/bcp14[IETF BCP 14] meanings when, and only when, they appear in all capitals.
-
 [[language-overview]]
 == Overview
 
@@ -31,7 +27,7 @@ NOTE: In this chapter, the xref:README.adoc#normative-keywords[normative keyword
 A _uProtocol Language Library_, or _Language Library_, provides uProtocol data types for xref:terms.adoc[uEntities] written in a particular programming language. It declares the xref:up-l1/README.adoc[Transport Layer] and xref:up-l2/api.adoc[Communication Layer] APIs in that language.
 --
 
-NOTE: A Language Library also provides a default implementation of the Communication Layer API. A Transport Library implements the Transport Layer API for a specific transport protocol, such as MQTT or Eclipse Zenoh.
+A Language Library also provides a default implementation of the Communication Layer API. A Transport Library implements the Transport Layer API for a specific transport protocol, such as MQTT or Eclipse Zenoh.
 
 .A Language Library and two xref:up-l1/README.adoc[Transport Libraries]
 [#up-libraries]
@@ -93,7 +89,7 @@ When a uProtocol specification assigns a specific xref:basics/error_model.adoc#u
 ~<<dsn-up-language-error-idiomatic-mechanism,+[dsn~up-language-error-idiomatic-mechanism~1]+>>~
 
 [[dsn-up-language-error-idiomatic-mechanism]]
-[.specitem,oft-sid="dsn~up-language-error-idiomatic-mechanism~1",oft-title="Library should report recoverable errors idiomatically",oft-needs="uman",oft-tags="LanguageLibrary"]
+[.specitem,oft-sid="dsn~up-language-error-idiomatic-mechanism~1",oft-title="Library should report recoverable errors idiomatically",oft-tags="LanguageLibrary"]
 --
 A Language Library *SHOULD* report <<def-up-language-recoverable-error,recoverable errors>> using mechanisms that are idiomatic for its programming language.
 --
@@ -109,9 +105,9 @@ A Language Library *MUST* document how its API reports <<def-up-language-recover
 ~<<req-up-language-error-unrecoverable-doc,+[req~up-language-error-unrecoverable-doc~1]+>>~
 
 [[req-up-language-error-unrecoverable-doc]]
-[.specitem,oft-sid="req~up-language-error-unrecoverable-doc~1",oft-title="Library documents unrecoverable error behavior for each affected operation",oft-needs="uman",oft-tags="LanguageLibrary"]
+[.specitem,oft-sid="req~up-language-error-unrecoverable-doc~1",oft-title="Library documents whether and where API operations can produce unrecoverable errors",oft-needs="uman",oft-tags="LanguageLibrary"]
 --
-If an API operation of a Language Library can produce an <<def-up-language-unrecoverable-error,unrecoverable error>>, the library *MUST* document that behavior for that operation.
+A Language Library *MUST* document whether any of its API operations (including <<dsn-up-language-error-unrecoverable-explicit,opt-in variants>>) can produce an <<def-up-language-unrecoverable-error,unrecoverable error>>, describing that behavior for every operation that can or explicitly stating that none can.
 --
 
 [#example-language-error-idioms]
@@ -120,7 +116,7 @@ If an API operation of a Language Library can produce an <<def-up-language-unrec
 ====
 * *Error values:* In languages such as Rust, Go, or C, operations commonly return `Result<T, E>`, `(T, error)`, or a status code, reserving panics or aborts for explicitly selected variants.
 * *Exceptions and asynchronous failures:* In Java or Python, synchronous calls typically throw or raise native exceptions. In Java, an asynchronous call can return a `CompletionStage` that completes exceptionally with an exception carrying `UStatus`.
-* *Split by fault class:* In {cpp}, operations can return `UStatus` or an expected-like type for transient transport and RPC faults, and throw catchable `std::exception` subclasses for invalid arguments or contract violations.
+* *Split by fault class:* In C++, operations can return `UStatus` or an expected-like type for transient transport and RPC faults, and throw catchable `std::exception` subclasses for invalid arguments or contract violations.
 ====
 
 [[language-naming-and-documentation]]
@@ -150,8 +146,6 @@ A Language Library whose programming language supports namespaces *MUST* use a n
 A Language Library whose programming language supports hierarchical namespaces *SHOULD* use the namespace `org.eclipse.uprotocol`.
 --
 
-NOTE: For example, Java packages form a hierarchical namespace.
-
 ~<<dsn-up-language-namespace-flat,+[dsn~up-language-namespace-flat~1]+>>~
 
 [[dsn-up-language-namespace-flat]]
@@ -163,17 +157,17 @@ A Language Library whose programming language supports namespaces but not hierar
 ~<<req-up-language-documentation,+[req~up-language-documentation~2]+>>~
 
 [[req-up-language-documentation]]
-[.specitem,oft-sid="req~up-language-documentation~2",oft-title="README explains how to build the library",oft-needs="uman",oft-tags="LanguageLibrary"]
+[.specitem,oft-sid="req~up-language-documentation~2",oft-title="Library documentation explains how to build the library",oft-needs="uman",oft-tags="LanguageLibrary"]
 --
-A Language Library *MUST* contain a `README` file that explains how to build the library.
+A Language Library's documentation *MUST* explain how to build the library.
 --
 
 ~<<req-up-language-documentation-usage,+[req~up-language-documentation-usage~1]+>>~
 
 [[req-up-language-documentation-usage]]
-[.specitem,oft-sid="req~up-language-documentation-usage~1",oft-title="README explains how to use the library",oft-needs="uman",oft-tags="LanguageLibrary"]
+[.specitem,oft-sid="req~up-language-documentation-usage~1",oft-title="Library documentation explains how to use the library",oft-needs="uman",oft-tags="LanguageLibrary"]
 --
-A Language Library's `README` file *MUST* explain how to use the library.
+A Language Library's documentation *MUST* explain how to use the library.
 --
 
 [[language-build]]
