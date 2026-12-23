@@ -1,10 +1,6 @@
 = uProtocol Language Library
-:toc:
+:toc: preamble
 :sectnums:
-:up-l1-ref: xref:up-l1/README.adoc[uProtocol Transport Layer API]
-:up-l2-ref: xref:up-l2/README.adoc[uProtocol Communication Layer API]
-
-The key words "*MUST*", "*MUST NOT*", "*REQUIRED*", "*SHALL*", "*SHALL NOT*", "*SHOULD*", "*SHOULD NOT*", "*RECOMMENDED*", "*MAY*", and "*OPTIONAL*" in this document are to be interpreted as described in https://www.rfc-editor.org/info/bcp14[IETF BCP14 (RFC2119 & RFC8174)]
 
 ----
 SPDX-FileCopyrightText: 2023 Contributors to the Eclipse Foundation
@@ -15,81 +11,247 @@ information regarding copyright ownership.
 This program and the accompanying materials are made available under
 the terms of the Apache License Version 2.0 which is available at
 https://www.apache.org/licenses/LICENSE-2.0
- 
+
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: Apache-2.0
 ----
 
-== Overview 
+[[language-overview]]
+== Overview
 
-uProtocol _Language Libraries_ are written for specific programming languages like Java, C++ or Rust to provide the basic data types and functionality that is needed by uEntities like Applications and Services to interact with each other. The libraries declare the API for the uProtocol Transport and Communication Layers and provide a generic implementation of the Communication Layer API.
+~<<def-up-language-library,+[def~up-language-library~1]+>>~
 
-.Class Diagram
+[[def-up-language-library]]
+[.specitem,oft-sid="def~up-language-library~1",oft-title="uProtocol Language Library",oft-tags="LanguageLibrary"]
+--
+A _uProtocol Language Library_, or _Language Library_, provides uProtocol data types for xref:terms.adoc[uEntities] written in a particular programming language. It declares the xref:up-l1/README.adoc[Transport Layer] and xref:up-l2/api.adoc[Communication Layer] APIs in that language.
+--
+
+A Language Library also provides a default implementation of the Communication Layer API. A Transport Library implements the Transport Layer API for a specific transport protocol, such as MQTT or Eclipse Zenoh.
+
+.A Language Library and two xref:up-l1/README.adoc[Transport Libraries]
 [#up-libraries]
-image:up_libraries.drawio.svg[width=100%]
+image::up_libraries.drawio.svg["UML diagram. An Application or Service uEntity uses the Language Library's Communication Layer and any number of Transport Libraries. Inside the Language Library, default components realize the RpcClient, RpcServer, Publisher, Subscriber, and Notifier interfaces of the Communication Layer, which depends on the UTransport and UListener interfaces of the Transport Layer. The Language Library also has Builder, Validator, Serializer, and Misc packages. A Transport Library's TransportImpl realizes UTransport, and up-transport-mqtt and up-transport-zenoh bind TransportImpl to Mqtt5Transport and ZenohTransport.",width=100%]
 
-uProtocol _Transport Libraries_ are written for specific programming languages to provide the binding of uProtocol to concrete transport protocols like MQTT, Eclipse Zenoh or SOME/IP.
+[[language-error-reporting]]
+== Error reporting
 
-== Requirements
+~<<def-up-language-operation-error,+[def~up-language-operation-error~1]+>>~
 
-=== Content
+[[def-up-language-operation-error]]
+[.specitem,oft-sid="def~up-language-operation-error~1",oft-title="Operation error",oft-tags="LanguageLibrary"]
+--
+An _operation error_ is the failure of a <<def-up-language-library,Language Library>> API call. The operation's specification defines which outcomes are failures and any error codes that apply.
+--
 
-A language library
+~<<def-up-language-recoverable-error,+[def~up-language-recoverable-error~1]+>>~
 
+[[def-up-language-recoverable-error]]
+[.specitem,oft-sid="def~up-language-recoverable-error~1",oft-title="Recoverable error",oft-tags="LanguageLibrary"]
+--
+A _recoverable error_ is an <<def-up-language-operation-error,operation error>> that the caller can distinguish from success and handle through the Language Library's API without terminating execution. Examples include a returned error value or status, a catchable exception, or a failed asynchronous result.
+--
+
+~<<def-up-language-unrecoverable-error,+[def~up-language-unrecoverable-error~1]+>>~
+
+[[def-up-language-unrecoverable-error]]
+[.specitem,oft-sid="def~up-language-unrecoverable-error~1",oft-title="Unrecoverable error",oft-tags="LanguageLibrary"]
+--
+An _unrecoverable error_ is an <<def-up-language-operation-error,operation error>> that stops the caller's normal execution without giving the caller a way to handle the failure through the Language Library's API. Examples include aborting the process or panicking.
+--
+
+NOTE: A caller can handle a _recoverable error_ even when retrying the same call would fail again, such as an invalid-argument error.
+
+~<<dsn-up-language-error-recoverable-default,+[dsn~up-language-error-recoverable-default~1]+>>~
+
+[[dsn-up-language-error-recoverable-default]]
+[.specitem,oft-sid="dsn~up-language-error-recoverable-default~1",oft-title="Library reports specified operation failures as recoverable errors by default",oft-needs="impl,utest",oft-tags="LanguageLibrary"]
+--
+When a uProtocol specification requires a Language Library operation to fail, the library *MUST* report the failure as a <<def-up-language-recoverable-error,recoverable error>>, unless the caller selects a <<dsn-up-language-error-unrecoverable-explicit,permitted unrecoverable variant>>.
+--
+
+~<<dsn-up-language-error-unrecoverable-explicit,+[dsn~up-language-error-unrecoverable-explicit~1]+>>~
+
+[[dsn-up-language-error-unrecoverable-explicit]]
+[.specitem,oft-sid="dsn~up-language-error-unrecoverable-explicit~1",oft-title="Library may offer a caller-selected unrecoverable variant",oft-tags="LanguageLibrary"]
+--
+In addition to the default operation, a Language Library *MAY* offer a distinct variant, selected by a separate name or explicit option, that reports failure as an <<def-up-language-unrecoverable-error,unrecoverable error>>.
+--
+
+~<<dsn-up-language-error-status-code-preserved,+[dsn~up-language-error-status-code-preserved~1]+>>~
+
+[[dsn-up-language-error-status-code-preserved]]
+[.specitem,oft-sid="dsn~up-language-error-status-code-preserved~1",oft-title="Library exposes the specified UCode to callers in recoverable errors",oft-needs="impl,utest",oft-tags="LanguageLibrary"]
+--
+When a uProtocol specification assigns a specific xref:basics/error_model.adoc#uprotocol-status-codes[`UCode`] to an <<def-up-language-operation-error,operation error>>, a Language Library *MUST* make that code observable to the caller in the <<def-up-language-recoverable-error,recoverable error>> it reports.
+--
+
+~<<dsn-up-language-error-idiomatic-mechanism,+[dsn~up-language-error-idiomatic-mechanism~1]+>>~
+
+[[dsn-up-language-error-idiomatic-mechanism]]
+[.specitem,oft-sid="dsn~up-language-error-idiomatic-mechanism~1",oft-title="Library should report recoverable errors idiomatically",oft-tags="LanguageLibrary"]
+--
+A Language Library *SHOULD* report <<def-up-language-recoverable-error,recoverable errors>> using mechanisms that are idiomatic for its programming language.
+--
+
+~<<req-up-language-error-policy-doc,+[req~up-language-error-policy-doc~1]+>>~
+
+[[req-up-language-error-policy-doc]]
+[.specitem,oft-sid="req~up-language-error-policy-doc~1",oft-title="Library documents how its API reports recoverable errors",oft-needs="uman",oft-tags="LanguageLibrary"]
+--
+A Language Library *MUST* document how its API reports <<def-up-language-recoverable-error,recoverable errors>>.
+--
+
+~<<req-up-language-error-unrecoverable-doc,+[req~up-language-error-unrecoverable-doc~1]+>>~
+
+[[req-up-language-error-unrecoverable-doc]]
+[.specitem,oft-sid="req~up-language-error-unrecoverable-doc~1",oft-title="Library documents whether and where API operations can produce unrecoverable errors",oft-needs="uman",oft-tags="LanguageLibrary"]
+--
+A Language Library *MUST* document whether any of its API operations (including <<dsn-up-language-error-unrecoverable-explicit,opt-in variants>>) can produce an <<def-up-language-unrecoverable-error,unrecoverable error>>, describing that behavior for every operation that can or explicitly stating that none can.
+--
+
+[#example-language-error-idioms]
+.Example: Idiomatic error reporting across languages
+[TIP]
+====
+* *Error values:* In languages such as Rust, Go, or C, operations commonly return `Result<T, E>`, `(T, error)`, or a status code, reserving panics or aborts for explicitly selected variants.
+* *Exceptions and asynchronous failures:* In Java or Python, synchronous calls typically throw or raise native exceptions. In Java, an asynchronous call can return a `CompletionStage` that completes exceptionally with an exception carrying `UStatus`.
+* *Split by fault class:* In C++, operations can return `UStatus` or an expected-like type for transient transport and RPC faults, and throw catchable `std::exception` subclasses for invalid arguments or contract violations.
+====
+
+[[language-naming-and-documentation]]
+== Naming and documentation
+
+~<<dsn-up-language-naming,+[dsn~up-language-naming~1]+>>~
+
+[[dsn-up-language-naming]]
 [.specitem,oft-sid="dsn~up-language-naming~1",oft-title="Library follows naming pattern",oft-tags="LanguageLibrary"]
 --
-* *MUST* be named according to pattern `up-[LANGUAGE]`, e.g. `up-rust` or `up-python`.
+A Language Library *MUST* be named according to the pattern `up-[LANGUAGE]`.
 --
 
-[.specitem,oft-sid="dsn~up-language-structure~1",oft-title="Library uses uProtocol namespace",oft-tags="LanguageLibrary"]
+~<<dsn-up-language-structure,+[dsn~up-language-structure~2]+>>~
+
+[[dsn-up-language-structure]]
+[.specitem,oft-sid="dsn~up-language-structure~2",oft-title="Library uses a uProtocol namespace where supported",oft-tags="LanguageLibrary"]
 --
-* *MUST* use the programming language specific namespace concept, if availabe, to indicate that the library belongs to the _uProtocol_ project. If the language supports hierarchical namespaces (like Java does), then `org.eclipse.uprotocol` *SHOULD* be used. Otherwise, a namespace of `uprotocol` *MUST* be used.
+A Language Library whose programming language supports namespaces *MUST* use a namespace that identifies the library as part of the uProtocol project.
 --
 
-[.specitem,oft-sid="req~up-language-documentation~1",oft-needs="uman",oft-title="Library contains adequate README file",oft-tags="LanguageLibrary"]
+~<<dsn-up-language-namespace-hierarchical,+[dsn~up-language-namespace-hierarchical~1]+>>~
+
+[[dsn-up-language-namespace-hierarchical]]
+[.specitem,oft-sid="dsn~up-language-namespace-hierarchical~1",oft-title="Library with hierarchical namespaces should use org.eclipse.uprotocol",oft-tags="LanguageLibrary"]
 --
-* *MUST* contain a `README` file that explains how to build and use the library.
+A Language Library whose programming language supports hierarchical namespaces *SHOULD* use the namespace `org.eclipse.uprotocol`.
 --
 
-=== Build
+~<<dsn-up-language-namespace-flat,+[dsn~up-language-namespace-flat~1]+>>~
 
-A language library
-
-[.specitem,oft-sid="req~up-language-build-sys~1",oft-needs="impl",oft-title="Library uses common build system",oft-tags="LanguageLibrary"]
+[[dsn-up-language-namespace-flat]]
+[.specitem,oft-sid="dsn~up-language-namespace-flat~1",oft-title="Library with only flat namespaces uses uprotocol",oft-tags="LanguageLibrary"]
 --
-* *MUST* employ an existing build system that is commonly used for the given programming language.
---
-
-[.specitem,oft-sid="req~up-language-build-deps~1",oft-needs="impl",oft-title="Library build system resolves dependencies",oft-tags="LanguageLibrary"]
---
-* *MUST* resolve and include external dependencies as part of the build process only.
+A Language Library whose programming language supports namespaces but not hierarchical ones *MUST* use the namespace `uprotocol`.
 --
 
-=== Test & CI
+~<<req-up-language-documentation,+[req~up-language-documentation~2]+>>~
 
-A language library
-
-[.specitem,oft-sid="req~up-language-ci-build~1",oft-needs="impl",oft-title="CI asserts that library can be built",oft-tags="LanguageLibrary"]
+[[req-up-language-documentation]]
+[.specitem,oft-sid="req~up-language-documentation~2",oft-title="Library documentation explains how to build the library",oft-needs="uman",oft-tags="LanguageLibrary"]
 --
-* *MUST* use a CI workflow that prevents pull requests from being merged if they cannot be built.
---
-
-[.specitem,oft-sid="req~up-language-ci-test~1",oft-needs="impl",oft-title="CI asserts that test suite passes",oft-tags="LanguageLibrary"]
---
-* *MUST* use a CI workflow that prevents pull requests from being merged if the library's test suite does not pass.
+A Language Library's documentation *MUST* explain how to build the library.
 --
 
-[.specitem,oft-sid="req~up-language-ci-linter~1",oft-needs="impl",oft-title="CI asserts that code complies with linting rules",oft-tags="LanguageLibrary"]
+~<<req-up-language-documentation-usage,+[req~up-language-documentation-usage~1]+>>~
+
+[[req-up-language-documentation-usage]]
+[.specitem,oft-sid="req~up-language-documentation-usage~1",oft-title="Library documentation explains how to use the library",oft-needs="uman",oft-tags="LanguageLibrary"]
 --
-* *MUST* use a CI workflow that prevents pull requests from being merged if the library's source code does not comply with the project's code linting rules.
+A Language Library's documentation *MUST* explain how to use the library.
 --
 
-[.specitem,oft-sid="req~up-language-ci-api-docs~1",oft-needs="impl",oft-title="CI asserts that code contains API documentation",oft-tags="LanguageLibrary"]
+[[language-build]]
+== Build
+
+~<<req-up-language-build-sys,+[req~up-language-build-sys~1]+>>~
+
+[[req-up-language-build-sys]]
+[.specitem,oft-sid="req~up-language-build-sys~1",oft-title="Library uses common build system",oft-needs="impl",oft-tags="LanguageLibrary"]
 --
-* *MUST* use a CI workflow that prevents pull requests from being merged if the library's source code does not contain proper API documentation.
+A Language Library *MUST* use an existing build system that is commonly used for its programming language.
 --
 
-[.specitem,oft-sid="req~up-language-test-coverage~1",oft-title="CI determines code coverage",oft-tags="LanguageLibrary"]
+~<<req-up-language-build-deps,+[req~up-language-build-deps~2]+>>~
+
+[[req-up-language-build-deps]]
+[.specitem,oft-sid="req~up-language-build-deps~2",oft-title="Library resolves external dependencies only as part of the build",oft-needs="impl",oft-tags="LanguageLibrary"]
 --
-* *MUST* use a CI workflow that determines the code coverage of the test suite on a regular basis and fails if the coverage falls below a configured threshold. Implementers *SHOULD* strive for 100% coverage.
+A Language Library *MUST* resolve its external dependencies only as part of its build process.
+--
+
+~<<req-up-language-build-deps-include,+[req~up-language-build-deps-include~1]+>>~
+
+[[req-up-language-build-deps-include]]
+[.specitem,oft-sid="req~up-language-build-deps-include~1",oft-title="Library includes external dependencies only as part of the build",oft-needs="impl",oft-tags="LanguageLibrary"]
+--
+A Language Library *MUST* include its external dependencies only as part of its build process.
+--
+
+[[language-test-and-ci]]
+== Test and CI
+
+~<<req-up-language-ci-build,+[req~up-language-ci-build~1]+>>~
+
+[[req-up-language-ci-build]]
+[.specitem,oft-sid="req~up-language-ci-build~1",oft-title="CI asserts that library can be built",oft-needs="impl",oft-tags="LanguageLibrary"]
+--
+A Language Library *MUST* use a CI workflow that blocks merging a pull request if the library cannot be built.
+--
+
+~<<req-up-language-ci-test,+[req~up-language-ci-test~1]+>>~
+
+[[req-up-language-ci-test]]
+[.specitem,oft-sid="req~up-language-ci-test~1",oft-title="CI asserts that test suite passes",oft-needs="impl",oft-tags="LanguageLibrary"]
+--
+A Language Library *MUST* use a CI workflow that blocks merging a pull request unless the library's test suite passes.
+--
+
+~<<req-up-language-ci-linter,+[req~up-language-ci-linter~1]+>>~
+
+[[req-up-language-ci-linter]]
+[.specitem,oft-sid="req~up-language-ci-linter~1",oft-title="CI asserts that code complies with linting rules",oft-needs="impl",oft-tags="LanguageLibrary"]
+--
+A Language Library *MUST* use a CI workflow that blocks merging a pull request if the source code does not comply with the project's linting rules.
+--
+
+~<<req-up-language-ci-api-docs,+[req~up-language-ci-api-docs~1]+>>~
+
+[[req-up-language-ci-api-docs]]
+[.specitem,oft-sid="req~up-language-ci-api-docs~1",oft-title="CI asserts that code contains API documentation",oft-needs="impl",oft-tags="LanguageLibrary"]
+--
+A Language Library *MUST* use a CI workflow that blocks merging a pull request if the source code lacks proper API documentation.
+--
+
+~<<req-up-language-test-coverage,+[req~up-language-test-coverage~2]+>>~
+
+[[req-up-language-test-coverage]]
+[.specitem,oft-sid="req~up-language-test-coverage~2",oft-title="CI regularly measures code coverage",oft-needs="impl",oft-tags="LanguageLibrary"]
+--
+A Language Library *MUST* use a CI workflow that regularly measures the code coverage of the library's test suite.
+--
+
+~<<req-up-language-test-coverage-threshold,+[req~up-language-test-coverage-threshold~1]+>>~
+
+[[req-up-language-test-coverage-threshold]]
+[.specitem,oft-sid="req~up-language-test-coverage-threshold~1",oft-title="Coverage workflow fails below a configured threshold",oft-needs="impl",oft-tags="LanguageLibrary"]
+--
+A Language Library *MUST* make its code coverage workflow fail if the coverage falls below a configured threshold.
+--
+
+~<<req-up-language-test-coverage-target,+[req~up-language-test-coverage-target~1]+>>~
+
+[[req-up-language-test-coverage-target]]
+[.specitem,oft-sid="req~up-language-test-coverage-target~1",oft-title="Implementers should strive for 100% code coverage",oft-tags="LanguageLibrary"]
+--
+Implementers of a Language Library *SHOULD* strive for 100% code coverage.
 --
